@@ -243,15 +243,27 @@ public sealed class ComicContentSourceFactory(
         ComicBook comic,
         CancellationToken cancellationToken)
     {
-        var storageProvider = providerRegistry.GetStorageProvider(comic.ContentReference.ProviderId);
-        await using var remoteStream = await storageProvider.OpenReadAsync(comic.ContentReference, cancellationToken)
-            .ConfigureAwait(false);
-
         var cacheRoot = Path.GetFullPath(Path.Combine(storagePaths.CacheDirectory, "Pages"));
         Directory.CreateDirectory(cacheRoot);
 
         var comicHash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(comic.Id.Value)));
         var cachedArchivePath = Path.Combine(cacheRoot, $"{comicHash}.archive.cbz");
+
+        // Reuse an already-cached remote archive when present and valid to prevent redundant network downloads.
+        if (options.Value.UseDiskPageCache && File.Exists(cachedArchivePath))
+        {
+            var cachedSource = await TryOpenCachedRemoteCbzAsync(comic, cachedArchivePath, cancellationToken)
+                .ConfigureAwait(false);
+            if (cachedSource is not null)
+            {
+                return cachedSource;
+            }
+        }
+
+        var storageProvider = providerRegistry.GetStorageProvider(comic.ContentReference.ProviderId);
+        await using var remoteStream = await storageProvider.OpenReadAsync(comic.ContentReference, cancellationToken)
+            .ConfigureAwait(false);
+
         var tempPath = Path.Combine(cacheRoot, $"{comicHash}.{Guid.NewGuid():N}.archive.tmp");
 
         using var tempLease = leaseTracker.Acquire(tempPath);
@@ -318,6 +330,81 @@ public sealed class ComicContentSourceFactory(
             }
 
             throw;
+        }
+    }
+
+    /// <summary>
+    /// Attempts to open a previously cached remote CBZ archive under an active lease,
+    /// discarding the cached file if it is unreadable or corrupted so the caller falls back to a fresh download.
+    /// </summary>
+    /// <param name="comic">The comic book entity.</param>
+    /// <param name="cachedArchivePath">The absolute path of the cached CBZ archive.</param>
+    /// <param name="cancellationToken">The token used to cancel opening.</param>
+    /// <returns>An initialized <see cref="IComicContentSource"/> if the cached archive is valid; otherwise, <see langword="null"/>.</returns>
+    private async Task<IComicContentSource?> TryOpenCachedRemoteCbzAsync(
+        ComicBook comic,
+        string cachedArchivePath,
+        CancellationToken cancellationToken)
+    {
+        var archiveLease = leaseTracker.Acquire(cachedArchivePath);
+        Stream? trackedArchiveStream = null;
+        try
+        {
+            var fileInfo = new FileInfo(cachedArchivePath);
+            if (!fileInfo.Exists || fileInfo.Length == 0)
+            {
+                archiveLease.Dispose();
+                TryDeleteFile(cachedArchivePath);
+                return null;
+            }
+
+            var readStream = new FileStream(
+                cachedArchivePath,
+                FileMode.Open,
+                FileAccess.Read,
+                FileShare.Read,
+                GetBufferSize(),
+                FileOptions.Asynchronous | FileOptions.RandomAccess);
+
+            trackedArchiveStream = new TrackedReaderStream(readStream, archiveLease);
+
+            return CbzArchiveContentSource.Open(
+                comic.Id,
+                comic.Title,
+                ComicFormat.Cbz,
+                trackedArchiveStream,
+                naturalComparer,
+                imageInspector,
+                pageCache,
+                options.Value,
+                cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            if (trackedArchiveStream is not null)
+            {
+                await trackedArchiveStream.DisposeAsync().ConfigureAwait(false);
+            }
+            else
+            {
+                archiveLease.Dispose();
+            }
+
+            throw;
+        }
+        catch (Exception ex) when (ex is CorruptArchiveException or IOException or UnauthorizedAccessException)
+        {
+            if (trackedArchiveStream is not null)
+            {
+                await trackedArchiveStream.DisposeAsync().ConfigureAwait(false);
+            }
+            else
+            {
+                archiveLease.Dispose();
+            }
+
+            TryDeleteFile(cachedArchivePath);
+            return null;
         }
     }
 

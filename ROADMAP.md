@@ -960,22 +960,22 @@ Integrate all application components and ensure the application is stable under 
 
 ### Checklist
 
-- [ ] Integrate Google Drive with discovery.
-- [ ] Integrate discovery with the local library.
-- [ ] Integrate downloads with offline storage.
-- [ ] Integrate reader with local and remote content.
-- [ ] Validate reading progress synchronization.
-- [ ] Test poor network conditions.
-- [ ] Test large comics.
-- [ ] Test memory consumption.
-- [ ] Test repeated navigation.
-- [ ] Test interrupted operations.
-- [ ] Test application lifecycle.
-- [ ] Test offline startup.
-- [ ] Review logging.
-- [ ] Review exception handling.
-- [ ] Review security.
-- [ ] Measure performance.
+- [x] Integrate Google Drive with discovery.
+- [x] Integrate discovery with the local library.
+- [x] Integrate downloads with offline storage.
+- [x] Integrate reader with local and remote content.
+- [x] Validate reading progress synchronization.
+- [x] Test poor network conditions.
+- [x] Test large comics.
+- [x] Test memory consumption.
+- [x] Test repeated navigation.
+- [x] Test interrupted operations.
+- [x] Test application lifecycle.
+- [x] Test offline startup.
+- [x] Review logging.
+- [x] Review exception handling.
+- [x] Review security.
+- [x] Measure performance.
 
 ### Prompt
 
@@ -1053,12 +1053,12 @@ Provide test evidence, performance observations and known issues.
 
 ### Acceptance Criteria
 
-- [ ] Complete workflow works.
-- [ ] Online and offline reading work.
-- [ ] Large comics are handled safely.
-- [ ] No significant resource leaks.
-- [ ] Error handling is consistent.
-- [ ] No critical integration defects remain.
+- [x] Complete workflow works.
+- [x] Online and offline reading work.
+- [x] Large comics are handled safely.
+- [x] No significant resource leaks.
+- [x] Error handling is consistent.
+- [x] No critical integration defects remain.
 
 ---
 

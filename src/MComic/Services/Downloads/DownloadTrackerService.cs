@@ -77,12 +77,11 @@ public sealed class DownloadTrackerService(
 
         var entry = new DownloadEntryItem(comicId, title, DownloadItemStatus.Downloading);
         var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        var executionTask = ExecuteDownloadCoreAsync(comicId, entry, overwriteExisting, linkedCts);
-        var context = new ActiveDownloadContext(entry, linkedCts, executionTask);
+        var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var context = new ActiveDownloadContext(entry, linkedCts, completion.Task);
 
         if (!_active.TryAdd(comicId, context))
         {
-            linkedCts.Cancel();
             linkedCts.Dispose();
             if (_active.TryGetValue(comicId, out var concurrent))
             {
@@ -93,7 +92,16 @@ public sealed class DownloadTrackerService(
         }
 
         NotifyStateChanged();
-        await executionTask.ConfigureAwait(false);
+
+        try
+        {
+            await ExecuteDownloadCoreAsync(comicId, entry, overwriteExisting, linkedCts)
+                .ConfigureAwait(false);
+        }
+        finally
+        {
+            completion.TrySetResult();
+        }
     }
 
     /// <inheritdoc />

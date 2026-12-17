@@ -145,6 +145,11 @@ public sealed class ReaderViewModel(
     private bool _hasSession;
 
     /// <summary>
+    /// Tracks whether this ViewModel has been permanently disposed (<c>0</c> = active, <c>1</c> = disposed).
+    /// </summary>
+    private int _disposed;
+
+    /// <summary>
     /// Gets the bounded page slots used when <see cref="IsVerticalMode"/> is active.
     /// </summary>
     public ObservableCollection<ReaderPageSlot> VerticalPages { get; } = [];
@@ -762,6 +767,11 @@ public sealed class ReaderViewModel(
     /// <returns>A task representing the close and disposal operation.</returns>
     public async Task CloseSessionAsync()
     {
+        if (Volatile.Read(ref _disposed) != 0)
+        {
+            return;
+        }
+
         await _sessionGate.WaitAsync().ConfigureAwait(false);
         try
         {
@@ -776,8 +786,21 @@ public sealed class ReaderViewModel(
     /// <inheritdoc />
     public async ValueTask DisposeAsync()
     {
-        await CloseSessionAsync().ConfigureAwait(false);
-        _sessionGate.Dispose();
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
+        {
+            return;
+        }
+
+        await _sessionGate.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            await CloseSessionCoreAsync().ConfigureAwait(false);
+        }
+        finally
+        {
+            _sessionGate.Release();
+            _sessionGate.Dispose();
+        }
     }
 
     /// <summary>

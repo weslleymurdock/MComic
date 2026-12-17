@@ -20,6 +20,11 @@ public partial class ComicDetailsPage : UraniumContentPage, IQueryAttributable
     private string? _comicId;
 
     /// <summary>
+    /// Cancellation token source scoping asynchronous detail loads to the active appearing lifecycle.
+    /// </summary>
+    private CancellationTokenSource? _appearingCts;
+
+    /// <summary>
     /// Initializes a new instance of the <see cref="ComicDetailsPage"/> class.
     /// </summary>
     /// <param name="viewModel">The injected <see cref="ComicDetailsViewModel"/>.</param>
@@ -50,9 +55,14 @@ public partial class ComicDetailsPage : UraniumContentPage, IQueryAttributable
             return;
         }
 
+        var cts = ReplaceAppearingCts();
         try
         {
-            await _viewModel.LoadAsync(_comicId);
+            await _viewModel.LoadAsync(_comicId, cts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            // Expected when navigating away while loading.
         }
         catch (Exception ex)
         {
@@ -64,6 +74,31 @@ public partial class ComicDetailsPage : UraniumContentPage, IQueryAttributable
     protected override void OnDisappearing()
     {
         base.OnDisappearing();
-        _viewModel.Dispose();
+        CancelAppearingCts();
+        _viewModel.Unsubscribe();
+    }
+
+    /// <summary>
+    /// Replaces and returns a fresh page-scoped <see cref="CancellationTokenSource"/>.
+    /// </summary>
+    /// <returns>The active <see cref="CancellationTokenSource"/>.</returns>
+    private CancellationTokenSource ReplaceAppearingCts()
+    {
+        CancelAppearingCts();
+        _appearingCts = new CancellationTokenSource();
+        return _appearingCts;
+    }
+
+    /// <summary>
+    /// Cancels and disposes the active page-scoped <see cref="CancellationTokenSource"/>.
+    /// </summary>
+    private void CancelAppearingCts()
+    {
+        var previous = Interlocked.Exchange(ref _appearingCts, null);
+        if (previous is not null)
+        {
+            previous.Cancel();
+            previous.Dispose();
+        }
     }
 }

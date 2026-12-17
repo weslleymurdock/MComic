@@ -14,6 +14,11 @@ public partial class LibraryPage : UraniumContentPage
     private readonly LibraryViewModel _viewModel;
 
     /// <summary>
+    /// Cancellation token source scoping asynchronous page loads to the active appearing lifecycle.
+    /// </summary>
+    private CancellationTokenSource? _appearingCts;
+
+    /// <summary>
     /// Initializes a new instance of the <see cref="LibraryPage"/> class.
     /// </summary>
     /// <param name="viewModel">The injected <see cref="LibraryViewModel"/>.</param>
@@ -28,9 +33,14 @@ public partial class LibraryPage : UraniumContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+        var cts = ReplaceAppearingCts();
         try
         {
-            await _viewModel.LoadAsync();
+            await _viewModel.LoadAsync(cts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            // Expected when navigating away while loading.
         }
         catch (Exception ex)
         {
@@ -42,6 +52,31 @@ public partial class LibraryPage : UraniumContentPage
     protected override void OnDisappearing()
     {
         base.OnDisappearing();
+        CancelAppearingCts();
         _viewModel.CancelBackgroundWork();
+    }
+
+    /// <summary>
+    /// Replaces and returns a fresh page-scoped <see cref="CancellationTokenSource"/>.
+    /// </summary>
+    /// <returns>The active <see cref="CancellationTokenSource"/>.</returns>
+    private CancellationTokenSource ReplaceAppearingCts()
+    {
+        CancelAppearingCts();
+        _appearingCts = new CancellationTokenSource();
+        return _appearingCts;
+    }
+
+    /// <summary>
+    /// Cancels and disposes the active page-scoped <see cref="CancellationTokenSource"/>.
+    /// </summary>
+    private void CancelAppearingCts()
+    {
+        var previous = Interlocked.Exchange(ref _appearingCts, null);
+        if (previous is not null)
+        {
+            previous.Cancel();
+            previous.Dispose();
+        }
     }
 }

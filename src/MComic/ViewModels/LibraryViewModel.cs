@@ -453,6 +453,10 @@ public sealed class LibraryViewModel(
                 {
                     break;
                 }
+                catch
+                {
+                    // Non-critical cover load failure; leave placeholder visible without unobserved task faults.
+                }
             }
         }, token);
     }

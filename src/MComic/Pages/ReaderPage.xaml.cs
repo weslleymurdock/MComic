@@ -20,6 +20,11 @@ public partial class ReaderPage : UraniumContentPage, IQueryAttributable
     private string? _comicId;
 
     /// <summary>
+    /// Cancellation token source scoping asynchronous session opening to the active appearing lifecycle.
+    /// </summary>
+    private CancellationTokenSource? _appearingCts;
+
+    /// <summary>
     /// Initializes a new instance of the <see cref="ReaderPage"/> class.
     /// </summary>
     /// <param name="viewModel">The injected <see cref="ReaderViewModel"/>.</param>
@@ -28,6 +33,16 @@ public partial class ReaderPage : UraniumContentPage, IQueryAttributable
         InitializeComponent();
         _viewModel = viewModel;
         BindingContext = viewModel;
+    }
+
+    /// <summary>
+    /// Flushes active reading progress safely when the application is suspended or backgrounded.
+    /// </summary>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>A task representing the progress flush operation.</returns>
+    public Task SaveProgressOnSuspendAsync(CancellationToken cancellationToken = default)
+    {
+        return _viewModel.SaveProgressOnSuspendAsync(cancellationToken);
     }
 
     /// <inheritdoc />
@@ -50,9 +65,14 @@ public partial class ReaderPage : UraniumContentPage, IQueryAttributable
             return;
         }
 
+        var cts = ReplaceAppearingCts();
         try
         {
-            await _viewModel.OpenComicAsync(_comicId);
+            await _viewModel.OpenComicAsync(_comicId, cts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            // Expected when leaving the reader while opening a remote comic.
         }
         catch (Exception ex)
         {
@@ -64,6 +84,7 @@ public partial class ReaderPage : UraniumContentPage, IQueryAttributable
     protected override async void OnDisappearing()
     {
         base.OnDisappearing();
+        CancelAppearingCts();
         try
         {
             await _viewModel.CloseSessionAsync();
@@ -71,6 +92,30 @@ public partial class ReaderPage : UraniumContentPage, IQueryAttributable
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"ReaderPage OnDisappearing error: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Replaces and returns a fresh page-scoped <see cref="CancellationTokenSource"/>.
+    /// </summary>
+    /// <returns>The active <see cref="CancellationTokenSource"/>.</returns>
+    private CancellationTokenSource ReplaceAppearingCts()
+    {
+        CancelAppearingCts();
+        _appearingCts = new CancellationTokenSource();
+        return _appearingCts;
+    }
+
+    /// <summary>
+    /// Cancels and disposes the active page-scoped <see cref="CancellationTokenSource"/>.
+    /// </summary>
+    private void CancelAppearingCts()
+    {
+        var previous = Interlocked.Exchange(ref _appearingCts, null);
+        if (previous is not null)
+        {
+            previous.Cancel();
+            previous.Dispose();
         }
     }
 

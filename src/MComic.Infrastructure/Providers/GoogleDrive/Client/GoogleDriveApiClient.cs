@@ -425,7 +425,7 @@ public sealed class GoogleDriveApiClient(
     {
         var errorBody = await TryReadErrorPayloadAsync(response, cancellationToken).ConfigureAwait(false);
         var reason = errorBody?.Errors?.FirstOrDefault()?.Reason;
-        var apiMessage = SanitizeErrorMessage(errorBody?.Message);
+        var apiMessage = SanitizeErrorMessage(errorBody?.Message, options.Value.ApiKey);
         var statusCode = response.StatusCode;
 
         logger.LogWarning(
@@ -541,20 +541,26 @@ public sealed class GoogleDriveApiClient(
     }
 
     /// <summary>
-    /// Sanitizes an API error message so sensitive query parameters such as API keys cannot leak into logs or exceptions.
+    /// Sanitizes an API error message so sensitive query parameters and configured API keys cannot leak into logs or exceptions.
     /// </summary>
     /// <param name="message">The raw message returned by the API.</param>
+    /// <param name="apiKey">The configured API key to redact if echoed verbatim.</param>
     /// <returns>A sanitized message string.</returns>
-    private static string? SanitizeErrorMessage(string? message)
+    private static string? SanitizeErrorMessage(string? message, string? apiKey)
     {
         if (string.IsNullOrWhiteSpace(message))
         {
             return null;
         }
 
-        var trimmed = message.Trim();
-        var keyIndex = trimmed.IndexOf("key=", StringComparison.OrdinalIgnoreCase);
-        return keyIndex >= 0 ? trimmed[..keyIndex] + "key=[REDACTED]" : trimmed;
+        var sanitized = message.Trim();
+        if (!string.IsNullOrWhiteSpace(apiKey))
+        {
+            sanitized = sanitized.Replace(apiKey.Trim(), "[REDACTED]", StringComparison.Ordinal);
+        }
+
+        var keyIndex = sanitized.IndexOf("key=", StringComparison.OrdinalIgnoreCase);
+        return keyIndex >= 0 ? sanitized[..keyIndex] + "key=[REDACTED]" : sanitized;
     }
 
     /// <summary>

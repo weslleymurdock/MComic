@@ -292,6 +292,10 @@ public sealed class HomeViewModel(
                 {
                     break;
                 }
+                catch
+                {
+                    // Non-critical cover load failure; leave placeholder visible without unobserved task faults.
+                }
             }
         }, token);
     }

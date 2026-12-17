@@ -60,6 +60,11 @@ public sealed class ComicDetailsViewModel(
     private bool _subscribed;
 
     /// <summary>
+    /// Holds the currently observed download entry so its <c>PropertyChanged</c> handler is always detached cleanly.
+    /// </summary>
+    private DownloadEntryItem? _trackedEntry;
+
+    /// <summary>
     /// Tracks whether this instance has been disposed.
     /// </summary>
     private bool _disposed;
@@ -414,20 +419,31 @@ public sealed class ComicDetailsViewModel(
         var targetId = _comic.Id;
         var targetTitle = _comic.Title;
 
-        await downloadTracker.StartDownloadAsync(targetId, targetTitle, overwriteExisting: false, cancellationToken)
-            .ConfigureAwait(false);
-
-        var isOffline = await localLibraryService.IsAvailableOfflineAsync(targetId, cancellationToken)
-            .ConfigureAwait(false);
-
-        uiDispatcher.Dispatch(() =>
+        try
         {
-            if (_comic is not null && string.Equals(_comic.Id, targetId, StringComparison.Ordinal))
+            await downloadTracker.StartDownloadAsync(targetId, targetTitle, overwriteExisting: false, cancellationToken)
+                .ConfigureAwait(false);
+
+            var isOffline = await localLibraryService.IsAvailableOfflineAsync(targetId, cancellationToken)
+                .ConfigureAwait(false);
+
+            uiDispatcher.Dispatch(() =>
             {
-                Comic = _comic with { IsAvailableOffline = isOffline };
-                SyncDownloadState(targetId);
-            }
-        });
+                if (_comic is not null && string.Equals(_comic.Id, targetId, StringComparison.Ordinal))
+                {
+                    Comic = _comic with { IsAvailableOffline = isOffline };
+                    SyncDownloadState(targetId);
+                }
+            });
+        }
+        catch (OperationCanceledException)
+        {
+            // Ignore cancellation when leaving the screen or canceling the download.
+        }
+        catch (Exception ex)
+        {
+            uiDispatcher.Dispatch(() => ErrorMessage = MapExceptionToMessage(ex));
+        }
     }
 
     /// <summary>
@@ -488,6 +504,21 @@ public sealed class ComicDetailsViewModel(
         }
     }
 
+    /// <summary>
+    /// Detaches download tracker and entry event subscriptions when the page disappears so repeated
+    /// navigation cycles never leak event handlers.
+    /// </summary>
+    public void Unsubscribe()
+    {
+        if (_subscribed)
+        {
+            downloadTracker.StateChanged -= OnDownloadTrackerStateChanged;
+            _subscribed = false;
+        }
+
+        DetachTrackedEntry();
+    }
+
     /// <inheritdoc />
     public void Dispose()
     {
@@ -497,11 +528,7 @@ public sealed class ComicDetailsViewModel(
         }
 
         _disposed = true;
-        if (_subscribed)
-        {
-            downloadTracker.StateChanged -= OnDownloadTrackerStateChanged;
-            _subscribed = false;
-        }
+        Unsubscribe();
     }
 
     /// <summary>
@@ -517,14 +544,26 @@ public sealed class ComicDetailsViewModel(
     }
 
     /// <summary>
-    /// Subscribes once to download tracker state updates.
+    /// Subscribes once to download tracker state updates when the instance is not disposed.
     /// </summary>
     private void EnsureSubscribed()
     {
-        if (!_subscribed)
+        if (!_disposed && !_subscribed)
         {
             downloadTracker.StateChanged += OnDownloadTrackerStateChanged;
             _subscribed = true;
+        }
+    }
+
+    /// <summary>
+    /// Detaches any active <see cref="System.ComponentModel.INotifyPropertyChanged.PropertyChanged"/> handler.
+    /// </summary>
+    private void DetachTrackedEntry()
+    {
+        if (_trackedEntry is not null)
+        {
+            _trackedEntry.PropertyChanged -= OnTrackedEntryPropertyChanged;
+            _trackedEntry = null;
         }
     }
 
@@ -552,13 +591,19 @@ public sealed class ComicDetailsViewModel(
         var entry = downloadTracker.GetEntry(comicId);
         if (entry is not null && entry.IsDownloading)
         {
+            if (!ReferenceEquals(_trackedEntry, entry))
+            {
+                DetachTrackedEntry();
+                _trackedEntry = entry;
+                _trackedEntry.PropertyChanged += OnTrackedEntryPropertyChanged;
+            }
+
             IsDownloading = true;
             DownloadProgressPercentage = entry.ProgressPercentage;
-            entry.PropertyChanged -= OnTrackedEntryPropertyChanged;
-            entry.PropertyChanged += OnTrackedEntryPropertyChanged;
             return;
         }
 
+        DetachTrackedEntry();
         IsDownloading = false;
         DownloadProgressPercentage = null;
 

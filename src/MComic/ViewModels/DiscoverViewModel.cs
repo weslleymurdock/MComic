@@ -440,6 +440,10 @@ public sealed partial class DiscoverViewModel(
                 {
                     break;
                 }
+                catch
+                {
+                    // Non-critical cover load failure; leave placeholder visible without unobserved task faults.
+                }
             }
         }, token);
     }

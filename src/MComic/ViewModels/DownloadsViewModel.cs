@@ -231,6 +231,19 @@ public sealed class DownloadsViewModel(
         }
     }
 
+    /// <summary>
+    /// Detaches download tracker event subscriptions when the Downloads tab disappears without permanently
+    /// disposing the ViewModel, allowing safe re-subscription when the user returns.
+    /// </summary>
+    public void Unsubscribe()
+    {
+        if (_subscribed)
+        {
+            downloadTracker.StateChanged -= OnDownloadTrackerStateChanged;
+            _subscribed = false;
+        }
+    }
+
     /// <inheritdoc />
     public void Dispose()
     {
@@ -240,11 +253,7 @@ public sealed class DownloadsViewModel(
         }
 
         _disposed = true;
-        if (_subscribed)
-        {
-            downloadTracker.StateChanged -= OnDownloadTrackerStateChanged;
-            _subscribed = false;
-        }
+        Unsubscribe();
     }
 
     /// <summary>
@@ -302,11 +311,11 @@ public sealed class DownloadsViewModel(
     }
 
     /// <summary>
-    /// Subscribes once to <see cref="IDownloadTrackerService.StateChanged"/>.
+    /// Subscribes once to <see cref="IDownloadTrackerService.StateChanged"/> when not permanently disposed.
     /// </summary>
     private void EnsureSubscribed()
     {
-        if (!_subscribed)
+        if (!_disposed && !_subscribed)
         {
             downloadTracker.StateChanged += OnDownloadTrackerStateChanged;
             _subscribed = true;
