@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Text.RegularExpressions;
+using MComic.Application.Abstractions.Providers;
 using MComic.Application.Contracts;
 using MComic.Application.Services;
 using MComic.Infrastructure.Providers.GoogleDrive;
@@ -26,6 +27,7 @@ namespace MComic.ViewModels;
 /// <param name="providerConfigurationStatus">The provider configuration status service.</param>
 /// <param name="localization">The localization service.</param>
 /// <param name="uiDispatcher">The UI thread dispatcher.</param>
+/// <param name="providerStateService">Optional provider state service supplying registered providers, capabilities, and input validation.</param>
 public sealed partial class DiscoverViewModel(
     IComicDiscoveryService discoveryService,
     IDownloadTrackerService downloadTracker,
@@ -34,8 +36,14 @@ public sealed partial class DiscoverViewModel(
     IDialogService dialogService,
     IProviderConfigurationStatusService providerConfigurationStatus,
     ILocalizationService localization,
-    IUiDispatcher uiDispatcher) : ViewModelBase(localization)
+    IUiDispatcher uiDispatcher,
+    IComicProviderStateService? providerStateService = null) : ViewModelBase(localization)
 {
+    /// <summary>
+    /// Backing field for <see cref="SelectedProvider"/>.
+    /// </summary>
+    private ProviderCardItem? _selectedProvider;
+
     /// <summary>
     /// Backing field for <see cref="FolderUrl"/>.
     /// </summary>
@@ -60,6 +68,59 @@ public sealed partial class DiscoverViewModel(
     /// Cancellation token source for background cover loading.
     /// </summary>
     private CancellationTokenSource? _coverLoadCts;
+
+    /// <summary>
+    /// Gets the registered content providers available for discovery selection.
+    /// </summary>
+    public ObservableCollection<ProviderCardItem> AvailableProviders { get; } = [];
+
+    /// <summary>
+    /// Gets or sets the currently selected content provider for discovery.
+    /// </summary>
+    public ProviderCardItem? SelectedProvider
+    {
+        get => _selectedProvider;
+        set
+        {
+            if (SetProperty(ref _selectedProvider, value))
+            {
+                foreach (var item in AvailableProviders)
+                {
+                    item.IsSelected = ReferenceEquals(item, value);
+                }
+
+                OnPropertyChanged(nameof(SelectedProviderId));
+                OnPropertyChanged(nameof(IsSelectedProviderDisabled));
+                OnPropertyChanged(nameof(ShowConfigurationNotice));
+                ValidationError = null;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Gets the effective provider identifier used for discovery requests.
+    /// </summary>
+    public string SelectedProviderId =>
+        _selectedProvider?.ProviderId ?? GoogleDriveProviderConstants.ProviderId;
+
+    /// <summary>
+    /// Gets a value indicating whether the currently selected provider is disabled in Settings.
+    /// </summary>
+    public bool IsSelectedProviderDisabled =>
+        _selectedProvider is { IsEnabled: false };
+
+    /// <summary>
+    /// Gets a value indicating whether a configuration notice should be displayed for the active provider.
+    /// </summary>
+    public bool ShowConfigurationNotice =>
+        _selectedProvider is not null
+            ? _selectedProvider.RequiresConfigurationNotice
+            : !providerConfigurationStatus.IsGoogleDriveApiKeyConfigured;
+
+    /// <summary>
+    /// Gets a value indicating whether at least one registered provider is shown in the selector.
+    /// </summary>
+    public bool HasAvailableProviders => AvailableProviders.Count > 0;
 
     /// <summary>
     /// Gets the discovered collections from the entered Google Drive folder.
@@ -169,6 +230,12 @@ public sealed partial class DiscoverViewModel(
     public bool HasStatusMessage => !string.IsNullOrWhiteSpace(_statusMessage);
 
     /// <summary>
+    /// Gets the command that selects an active content provider for discovery.
+    /// </summary>
+    public RelayCommand<ProviderCardItem> SelectProviderCommand =>
+        field ??= new RelayCommand<ProviderCardItem>(SelectProvider);
+
+    /// <summary>
     /// Gets the command that validates the input URL and discovers collections and comics.
     /// </summary>
     public AsyncRelayCommand DiscoverCommand => field ??= new AsyncRelayCommand(DiscoverAsync);
@@ -192,6 +259,47 @@ public sealed partial class DiscoverViewModel(
         field ??= new AsyncRelayCommand<ComicCardItem>(DownloadComicAsync);
 
     /// <summary>
+    /// Refreshes registered content providers and their current availability from <see cref="IComicProviderStateService"/>.
+    /// </summary>
+    public void RefreshProviders()
+    {
+        if (providerStateService is null)
+        {
+            return;
+        }
+
+        var previousId = _selectedProvider?.ProviderId;
+        var descriptors = providerStateService.GetProviderDescriptors();
+
+        AvailableProviders.Clear();
+        ProviderCardItem? nextSelection = null;
+
+        foreach (var descriptor in descriptors)
+        {
+            var card = new ProviderCardItem(descriptor, Strings);
+            AvailableProviders.Add(card);
+
+            if (previousId is not null &&
+                string.Equals(card.ProviderId, previousId, StringComparison.OrdinalIgnoreCase))
+            {
+                nextSelection = card;
+            }
+        }
+
+        nextSelection ??= AvailableProviders.FirstOrDefault(p => p.IsAvailable)
+            ?? AvailableProviders.FirstOrDefault();
+
+        SelectedProvider = nextSelection;
+        OnPropertyChanged(nameof(HasAvailableProviders));
+
+        if (string.IsNullOrWhiteSpace(FolderUrl) &&
+            !string.IsNullOrWhiteSpace(nextSelection?.PublicLinkInput))
+        {
+            FolderUrl = nextSelection.PublicLinkInput;
+        }
+    }
+
+    /// <summary>
     /// Validates <see cref="FolderUrl"/> and executes collection and comic discovery via <see cref="IComicDiscoveryService"/>.
     /// </summary>
     /// <param name="cancellationToken">The token used to cancel the operation.</param>
@@ -202,6 +310,14 @@ public sealed partial class DiscoverViewModel(
         StatusMessage = null;
         ValidationError = null;
 
+        var providerId = SelectedProviderId;
+        if (providerStateService is not null && !providerStateService.IsProviderEnabled(providerId))
+        {
+            ValidationError = Strings.GetString("Discover_ProviderDisabledError");
+            dialogService.Announce(ValidationError);
+            return;
+        }
+
         var trimmed = FolderUrl.Trim();
         if (string.IsNullOrWhiteSpace(trimmed))
         {
@@ -210,7 +326,11 @@ public sealed partial class DiscoverViewModel(
             return;
         }
 
-        if (!IsValidPublicGoogleDriveInput(trimmed))
+        var isValid = providerStateService is not null
+            ? providerStateService.ValidatePublicLink(providerId, trimmed)
+            : IsValidPublicGoogleDriveInput(trimmed);
+
+        if (!isValid)
         {
             ValidationError = Strings.GetString("Discover_ValidationInvalidUrl");
             dialogService.Announce(ValidationError);
@@ -223,11 +343,11 @@ public sealed partial class DiscoverViewModel(
         try
         {
             var collectionsResponse = await discoveryService.DiscoverCollectionsAsync(
-                new GetCollectionsRequest(GoogleDriveProviderConstants.ProviderId, trimmed),
+                new GetCollectionsRequest(providerId, trimmed),
                 cancellationToken).ConfigureAwait(false);
 
             var comicsResponse = await discoveryService.DiscoverComicsAsync(
-                new DiscoverComicsRequest(GoogleDriveProviderConstants.ProviderId, trimmed),
+                new DiscoverComicsRequest(providerId, trimmed),
                 cancellationToken).ConfigureAwait(false);
 
             var collections = collectionsResponse.Collections
@@ -365,6 +485,24 @@ public sealed partial class DiscoverViewModel(
         }
 
         return RawDriveIdRegex().IsMatch(input);
+    }
+
+    /// <summary>
+    /// Selects a content provider and pre-fills its optional default public link when the input box is empty.
+    /// </summary>
+    /// <param name="provider">The selected provider card.</param>
+    private void SelectProvider(ProviderCardItem? provider)
+    {
+        if (provider is null)
+        {
+            return;
+        }
+
+        SelectedProvider = provider;
+        if (string.IsNullOrWhiteSpace(FolderUrl) && !string.IsNullOrWhiteSpace(provider.PublicLinkInput))
+        {
+            FolderUrl = provider.PublicLinkInput;
+        }
     }
 
     /// <summary>

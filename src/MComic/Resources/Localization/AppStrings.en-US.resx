@@ -210,4 +210,24 @@
   <data name="Settings_GoogleDriveStatusLabel" xml:space="preserve"><value>Google Drive (public resources)</value></data>
   <data name="Settings_GoogleDriveConfigured" xml:space="preserve"><value>API key configured via environment</value></data>
   <data name="Settings_GoogleDriveNotConfigured" xml:space="preserve"><value>API key not configured. Set the MCOMIC_GOOGLE_DRIVE_API_KEY environment variable.</value></data>
+  <data name="Settings_ProviderEnabledLabel" xml:space="preserve"><value>Enable provider (disabling keeps stored comics)</value></data>
+  <data name="Settings_ProviderStatusAvailable" xml:space="preserve"><value>Available</value></data>
+  <data name="Settings_ProviderStatusDisabled" xml:space="preserve"><value>Disabled</value></data>
+  <data name="Settings_ProviderStatusNeedsConfig" xml:space="preserve"><value>Configuration required</value></data>
+  <data name="Settings_ProviderConfigReady" xml:space="preserve"><value>Configuration ready</value></data>
+  <data name="Settings_ProviderConfigMissingApiKey" xml:space="preserve"><value>API key required via environment variable</value></data>
+  <data name="Settings_ProviderCapabilitiesLabel" xml:space="preserve"><value>Capabilities: {0}</value></data>
+  <data name="Settings_ProviderCapFolders" xml:space="preserve"><value>Public folders</value></data>
+  <data name="Settings_ProviderCapDirectFiles" xml:space="preserve"><value>Direct files</value></data>
+  <data name="Settings_ProviderCapMetadata" xml:space="preserve"><value>Metadata</value></data>
+  <data name="Settings_ProviderCapStreaming" xml:space="preserve"><value>Streaming</value></data>
+  <data name="Settings_ProviderCapOffline" xml:space="preserve"><value>Offline download</value></data>
+  <data name="Settings_ProviderPublicLinkLabel" xml:space="preserve"><value>Default public link (optional)</value></data>
+  <data name="Settings_ProviderSaveLink" xml:space="preserve"><value>Save Link</value></data>
+  <data name="Settings_ProviderLinkSaved" xml:space="preserve"><value>Default public link updated for {0}.</value></data>
+  <data name="Settings_ProviderLinkInvalid" xml:space="preserve"><value>Enter a valid public link or identifier for this provider.</value></data>
+  <data name="Settings_ProviderEnabledMessage" xml:space="preserve"><value>Provider {0} enabled.</value></data>
+  <data name="Settings_ProviderDisabledMessage" xml:space="preserve"><value>Provider {0} disabled. Stored comics remain in your library.</value></data>
+  <data name="Discover_ProviderHeading" xml:space="preserve"><value>Content Provider</value></data>
+  <data name="Discover_ProviderDisabledError" xml:space="preserve"><value>This provider is disabled in Settings. Enable it to discover new content.</value></data>
 </root>

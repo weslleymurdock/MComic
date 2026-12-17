@@ -44,4 +44,18 @@ public interface IComicProviderRegistry
     /// <param name="storageProvider">The resolved storage provider when found; otherwise, <see langword="null"/>.</param>
     /// <returns><see langword="true"/> if a matching storage provider was found; otherwise, <see langword="false"/>.</returns>
     bool TryGetStorageProvider(string providerId, out IComicStorageProvider? storageProvider);
+
+    /// <summary>
+    /// Returns all registered comic storage providers in deterministic order.
+    /// </summary>
+    /// <returns>A read-only list of registered <see cref="IComicStorageProvider"/> instances.</returns>
+    IReadOnlyList<IComicStorageProvider> GetStorageProviders();
+
+    /// <summary>
+    /// Attempts to retrieve a registered provider metadata descriptor provider by its identifier.
+    /// </summary>
+    /// <param name="providerId">The unique provider identifier.</param>
+    /// <param name="metadataProvider">The resolved metadata provider when found; otherwise, <see langword="null"/>.</param>
+    /// <returns><see langword="true"/> if a matching metadata provider was found; otherwise, <see langword="false"/>.</returns>
+    bool TryGetMetadataProvider(string providerId, out IComicProviderMetadataProvider? metadataProvider);
 }

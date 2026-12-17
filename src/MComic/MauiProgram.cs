@@ -1,3 +1,4 @@
+using MComic.Application.Abstractions.Providers;
 using MComic.Application.Abstractions.Storage;
 using MComic.Application.DependencyInjection;
 using MComic.Infrastructure.DependencyInjection;
@@ -69,6 +70,8 @@ public static class MauiProgram
     private static void RegisterApplicationLayers(IServiceCollection services)
     {
         services.AddSingleton<IApplicationStoragePaths, MauiApplicationStoragePaths>();
+        services.AddSingleton<IPreferencesStore, MauiPreferencesStore>();
+        services.AddSingleton<IComicProviderPreferenceStore, PreferencesComicProviderPreferenceStore>();
         services.AddMComicApplication();
         services.AddMComicInfrastructure(options =>
         {
@@ -95,7 +98,6 @@ public static class MauiProgram
     {
         // Singleton app-wide presentation services
         services.AddSingleton<ILocalizationService, LocalizationService>();
-        services.AddSingleton<IPreferencesStore, MauiPreferencesStore>();
         services.AddSingleton<IThemeService, MauiThemeService>();
         services.AddSingleton<IAppSettingsService, AppSettingsService>();
         services.AddSingleton<INavigationService, ShellNavigationService>();

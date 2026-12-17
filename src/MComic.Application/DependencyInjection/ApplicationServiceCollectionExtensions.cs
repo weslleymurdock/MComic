@@ -30,6 +30,7 @@ public static class ApplicationServiceCollectionExtensions
 
         services.TryAddSingleton<IDateTimeProvider, SystemDateTimeProvider>();
         services.TryAddSingleton<IComicProviderRegistry, ComicProviderRegistry>();
+        services.TryAddSingleton<IComicProviderStateService, ComicProviderStateService>();
         services.TryAddSingleton<IDownloadExecutionCoordinator, DownloadExecutionCoordinator>();
 
         services.TryAddTransient<IComicDiscoveryService, ComicDiscoveryService>();

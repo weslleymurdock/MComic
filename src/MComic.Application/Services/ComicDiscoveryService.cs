@@ -15,10 +15,12 @@ namespace MComic.Application.Services;
 /// <param name="providerRegistry">The registry used to resolve content providers.</param>
 /// <param name="libraryRepository">Optional library repository used to persist discovered collections and comics.</param>
 /// <param name="dateTimeProvider">Optional clock provider used for merge timestamps.</param>
+/// <param name="providerStateService">Optional provider state service enforcing enabled state and default public links.</param>
 public sealed class ComicDiscoveryService(
     IComicProviderRegistry providerRegistry,
     IComicLibraryRepository? libraryRepository = null,
-    IDateTimeProvider? dateTimeProvider = null) : IComicDiscoveryService
+    IDateTimeProvider? dateTimeProvider = null,
+    IComicProviderStateService? providerStateService = null) : IComicDiscoveryService
 {
     /// <inheritdoc />
     public async Task<GetCollectionsResponse> DiscoverCollectionsAsync(
@@ -39,9 +41,15 @@ public sealed class ComicDiscoveryService(
         if (!string.IsNullOrWhiteSpace(request.ProviderId))
         {
             var provider = providerRegistry.GetProvider(request.ProviderId);
-            var rootRef = string.IsNullOrWhiteSpace(request.RootResourceId)
+            EnsureProviderEnabled(provider.ProviderId);
+
+            var effectiveRootId = !string.IsNullOrWhiteSpace(request.RootResourceId)
+                ? request.RootResourceId
+                : providerStateService?.GetConfiguredPublicLink(provider.ProviderId);
+
+            var rootRef = string.IsNullOrWhiteSpace(effectiveRootId)
                 ? null
-                : new ProviderContentReference(provider.ProviderId, request.RootResourceId);
+                : new ProviderContentReference(provider.ProviderId, effectiveRootId);
 
             var collections = await provider.DiscoverCollectionsAsync(rootRef, cancellationToken)
                 .ConfigureAwait(false);
@@ -51,14 +59,46 @@ public sealed class ComicDiscoveryService(
             return new GetCollectionsResponse(results.AsReadOnly());
         }
 
-        foreach (var provider in providerRegistry.GetProviders())
+        var providers = providerRegistry.GetProviders();
+        var activeProviders = providers
+            .Where(provider => providerStateService is null || providerStateService.IsProviderEnabled(provider.ProviderId))
+            .ToList();
+
+        Exception? lastFailure = null;
+        var succeededCount = 0;
+
+        foreach (var provider in activeProviders)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var collections = await provider.DiscoverCollectionsAsync(null, cancellationToken)
-                .ConfigureAwait(false);
 
-            await PersistCollectionsAsync(collections, cancellationToken).ConfigureAwait(false);
-            results.AddRange(collections.Select(ContractMapper.ToCollectionDto));
+            try
+            {
+                var configuredLink = providerStateService?.GetConfiguredPublicLink(provider.ProviderId);
+                var rootRef = string.IsNullOrWhiteSpace(configuredLink)
+                    ? null
+                    : new ProviderContentReference(provider.ProviderId, configuredLink);
+
+                var collections = await provider.DiscoverCollectionsAsync(rootRef, cancellationToken)
+                    .ConfigureAwait(false);
+
+                await PersistCollectionsAsync(collections, cancellationToken).ConfigureAwait(false);
+                results.AddRange(collections.Select(ContractMapper.ToCollectionDto));
+                succeededCount++;
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception ex) when (activeProviders.Count > 1 && ex is ProviderAccessException or NotFoundException or ValidationException)
+            {
+                // Isolate individual provider failures during multi-provider discovery so healthy providers still succeed.
+                lastFailure = ex;
+            }
+        }
+
+        if (succeededCount == 0 && lastFailure is not null)
+        {
+            throw lastFailure;
         }
 
         return new GetCollectionsResponse(results.AsReadOnly());
@@ -83,6 +123,7 @@ public sealed class ComicDiscoveryService(
         }
 
         var provider = providerRegistry.GetProvider(request.ProviderId);
+        EnsureProviderEnabled(provider.ProviderId);
         var collectionRef = new ProviderContentReference(provider.ProviderId, request.CollectionResourceId);
 
         var comics = await provider.DiscoverComicsAsync(collectionRef, cancellationToken)
@@ -188,5 +229,20 @@ public sealed class ComicDiscoveryService(
         }
 
         return reconciled;
+    }
+
+    /// <summary>
+    /// Verifies that the specified provider is enabled when <see cref="IComicProviderStateService"/> is available.
+    /// </summary>
+    /// <param name="providerId">The provider identifier to check.</param>
+    /// <exception cref="ProviderAccessException">Thrown when the provider is disabled.</exception>
+    private void EnsureProviderEnabled(string providerId)
+    {
+        if (providerStateService is not null && !providerStateService.IsProviderEnabled(providerId))
+        {
+            throw new ProviderAccessException(
+                providerId,
+                $"Content provider '{providerId}' is currently disabled.");
+        }
     }
 }

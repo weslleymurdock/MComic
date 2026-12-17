@@ -1070,18 +1070,18 @@ Expand the provider ecosystem and comic format support without changing the core
 
 ### Checklist
 
-- [ ] Review provider abstraction.
-- [ ] Implement provider registration/discovery.
-- [ ] Implement provider configuration.
-- [ ] Implement provider management UI.
-- [ ] Investigate Dropbox public resources.
-- [ ] Investigate OneDrive public resources.
-- [ ] Implement additional providers where feasible.
-- [ ] Investigate CBR support.
-- [ ] Investigate PDF support.
-- [ ] Validate provider-independent reading.
-- [ ] Validate format extensibility.
-- [ ] Update documentation.
+- [x] Review provider abstraction.
+- [x] Implement provider registration/discovery.
+- [x] Implement provider configuration.
+- [x] Implement provider management UI.
+- [x] Investigate Dropbox public resources.
+- [x] Investigate OneDrive public resources.
+- [ ] Implement additional providers where feasible. *(Dropbox and OneDrive deferred — see ADR-001; both require OAuth 2.0 authentication which is out of scope for Stage 7.)*
+- [x] Investigate CBR support. *(Approved and implemented via SharpCompress 1.0.0 — see ADR-002.)*
+- [x] Investigate PDF support. *(Approved and implemented via PDFtoImage 6.0.0 — see ADR-003.)*
+- [x] Validate provider-independent reading.
+- [x] Validate format extensibility.
+- [x] Update documentation.
 
 ### Prompt
 

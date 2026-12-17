@@ -1,5 +1,8 @@
+using System.Collections.ObjectModel;
 using System.Globalization;
+using MComic.Application.Abstractions.Providers;
 using MComic.Application.Abstractions.Storage;
+using MComic.Application.Exceptions;
 using MComic.Domain.Enums;
 using MComic.Models;
 using MComic.Mvvm;
@@ -21,13 +24,15 @@ namespace MComic.ViewModels;
 /// <param name="dialogService">The confirmation dialog and screen-reader announcement service.</param>
 /// <param name="localization">The localization service.</param>
 /// <param name="uiDispatcher">The UI thread dispatcher.</param>
+/// <param name="providerStateService">Optional provider state service managing registered providers, availability, and non-sensitive public links.</param>
 public sealed class SettingsViewModel(
     IAppSettingsService settingsService,
     ICacheManagementService cacheManagementService,
     IProviderConfigurationStatusService providerConfigurationStatus,
     IDialogService dialogService,
     ILocalizationService localization,
-    IUiDispatcher uiDispatcher) : ViewModelBase(localization)
+    IUiDispatcher uiDispatcher,
+    IComicProviderStateService? providerStateService = null) : ViewModelBase(localization)
 {
     /// <summary>
     /// Backing field for <see cref="CacheSizeBytes"/>.
@@ -38,6 +43,16 @@ public sealed class SettingsViewModel(
     /// Backing field for <see cref="StatusMessage"/>.
     /// </summary>
     private string? _statusMessage;
+
+    /// <summary>
+    /// Gets the observable collection of registered content providers and their runtime status.
+    /// </summary>
+    public ObservableCollection<ProviderCardItem> Providers { get; } = [];
+
+    /// <summary>
+    /// Gets a value indicating whether at least one registered provider is available for management.
+    /// </summary>
+    public bool HasProviders => Providers.Count > 0;
 
     /// <summary>
     /// Gets or sets the selected theme preference.
@@ -87,6 +102,7 @@ public sealed class SettingsViewModel(
                 OnPropertyChanged(nameof(SelectedLanguageIndex));
                 OnPropertyChanged(nameof(FormattedCacheSize));
                 OnPropertyChanged(nameof(GoogleDriveStatusMessage));
+                RefreshProviderLocalizedText();
             }
         }
     }
@@ -299,6 +315,18 @@ public sealed class SettingsViewModel(
         });
 
     /// <summary>
+    /// Gets the command that toggles whether a registered content provider is enabled without deleting stored comics.
+    /// </summary>
+    public RelayCommand<ProviderCardItem> ToggleProviderEnabledCommand =>
+        field ??= new RelayCommand<ProviderCardItem>(ToggleProviderEnabled);
+
+    /// <summary>
+    /// Gets the command that validates and saves a provider's optional non-sensitive default public link.
+    /// </summary>
+    public RelayCommand<ProviderCardItem> SaveProviderPublicLinkCommand =>
+        field ??= new RelayCommand<ProviderCardItem>(SaveProviderPublicLink);
+
+    /// <summary>
     /// Loads current cache size information asynchronously.
     /// </summary>
     /// <param name="cancellationToken">The token used to cancel the operation.</param>
@@ -317,6 +345,7 @@ public sealed class SettingsViewModel(
             {
                 CacheSizeBytes = sizeBytes;
                 OnPropertyChanged(nameof(GoogleDriveStatusMessage));
+                RefreshProviders();
             });
         }
         catch (OperationCanceledException)
@@ -406,5 +435,86 @@ public sealed class SettingsViewModel(
         }
 
         return string.Format(culture, "{0:0.##} {1}", value, units[unitIndex]);
+    }
+
+    /// <summary>
+    /// Refreshes the <see cref="Providers"/> collection from <see cref="IComicProviderStateService"/>.
+    /// </summary>
+    public void RefreshProviders()
+    {
+        if (providerStateService is null)
+        {
+            return;
+        }
+
+        var descriptors = providerStateService.GetProviderDescriptors();
+        Providers.Clear();
+        foreach (var descriptor in descriptors)
+        {
+            Providers.Add(new ProviderCardItem(descriptor, Strings));
+        }
+
+        OnPropertyChanged(nameof(HasProviders));
+    }
+
+    /// <summary>
+    /// Toggles the enabled state of the specified provider without removing stored library comics.
+    /// </summary>
+    /// <param name="provider">The target provider card item.</param>
+    private void ToggleProviderEnabled(ProviderCardItem? provider)
+    {
+        if (provider is null || providerStateService is null)
+        {
+            return;
+        }
+
+        var targetEnabled = !provider.IsEnabled;
+        providerStateService.SetProviderEnabled(provider.ProviderId, targetEnabled);
+        provider.IsEnabled = targetEnabled;
+        provider.RefreshLocalizedText(Strings);
+
+        StatusMessage = targetEnabled
+            ? Strings.Format("Settings_ProviderEnabledMessage", provider.DisplayName)
+            : Strings.Format("Settings_ProviderDisabledMessage", provider.DisplayName);
+        dialogService.Announce(StatusMessage);
+    }
+
+    /// <summary>
+    /// Validates and persists the optional non-sensitive default public link for the specified provider.
+    /// </summary>
+    /// <param name="provider">The target provider card item.</param>
+    private void SaveProviderPublicLink(ProviderCardItem? provider)
+    {
+        if (provider is null || providerStateService is null)
+        {
+            return;
+        }
+
+        provider.ValidationError = null;
+        var trimmed = provider.PublicLinkInput.Trim();
+
+        try
+        {
+            providerStateService.SetConfiguredPublicLink(provider.ProviderId, trimmed);
+            provider.PublicLinkInput = trimmed;
+            StatusMessage = Strings.Format("Settings_ProviderLinkSaved", provider.DisplayName);
+            dialogService.Announce(StatusMessage);
+        }
+        catch (ValidationException)
+        {
+            provider.ValidationError = Strings.GetString("Settings_ProviderLinkInvalid");
+            dialogService.Announce(provider.ValidationError);
+        }
+    }
+
+    /// <summary>
+    /// Updates localized labels on all loaded provider cards after a language change.
+    /// </summary>
+    private void RefreshProviderLocalizedText()
+    {
+        foreach (var provider in Providers)
+        {
+            provider.RefreshLocalizedText(Strings);
+        }
     }
 }

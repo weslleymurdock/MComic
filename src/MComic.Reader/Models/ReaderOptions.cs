@@ -61,4 +61,10 @@ public sealed class ReaderOptions
     /// Default: <see cref="ReadingMode.SinglePage"/>.
     /// </summary>
     public ReadingMode DefaultReadingMode { get; set; } = ReadingMode.SinglePage;
+
+    /// <summary>
+    /// Gets or sets the rasterization DPI used when rendering PDF pages on demand.
+    /// Clamped between <c>72</c> and <c>300</c> DPI to balance legibility and mobile memory usage. Default: <c>150</c>.
+    /// </summary>
+    public int PdfRenderDpi { get; set; } = 150;
 }

@@ -11,13 +11,38 @@
     Title="{Binding Strings[Discover_Title]}">
 
     <Grid RowDefinitions="Auto,Auto,*" Padding="{StaticResource PagePadding}" RowSpacing="12" SafeAreaEdges="Container">
-        <!-- Google Drive Public Folder URL Form -->
+        <!-- Content Provider & Public Folder URL Form -->
         <Border Style="{StaticResource CardBorderStyle}">
             <VerticalStackLayout Spacing="10">
                 <Label
                     SemanticProperties.HeadingLevel="Level2"
                     Style="{StaticResource SectionTitleStyle}"
                     Text="{Binding Strings[Discover_Subtitle]}" />
+
+                <VerticalStackLayout IsVisible="{Binding HasAvailableProviders}" Spacing="6">
+                    <Label Style="{StaticResource MutedCaptionStyle}" Text="{Binding Strings[Discover_ProviderHeading]}" />
+                    <FlexLayout
+                        AutomationId="discover-providers-selector"
+                        BindableLayout.ItemsSource="{Binding AvailableProviders}"
+                        Wrap="Wrap">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="models:ProviderCardItem">
+                                <Button
+                                    Margin="0,0,8,8"
+                                    Command="{Binding Source={RelativeSource AncestorType={x:Type vm:DiscoverViewModel}}, Path=SelectProviderCommand}"
+                                    CommandParameter="{Binding .}"
+                                    Style="{StaticResource SecondaryButtonStyle}"
+                                    Text="{Binding DisplayName}" />
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </FlexLayout>
+                </VerticalStackLayout>
+
+                <Label
+                    AutomationId="discover-provider-disabled-notice"
+                    IsVisible="{Binding IsSelectedProviderDisabled}"
+                    Style="{StaticResource ErrorTextStyle}"
+                    Text="{Binding Strings[Discover_ProviderDisabledError]}" />
 
                 <material:TextField
                     AutomationId="discover-url-input"
@@ -36,7 +61,7 @@
                     Text="{Binding Strings[Discover_Button]}" />
 
                 <Label
-                    IsVisible="{Binding IsGoogleDriveApiKeyConfigured, Converter={StaticResource InvertedBoolConverter}}"
+                    IsVisible="{Binding ShowConfigurationNotice}"
                     Style="{StaticResource MutedCaptionStyle}"
                     Text="{Binding Strings[Discover_ProviderNotice]}" />
             </VerticalStackLayout>

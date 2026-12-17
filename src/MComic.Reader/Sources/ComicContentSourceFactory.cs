@@ -17,7 +17,8 @@ namespace MComic.Reader.Sources;
 
 /// <summary>
 /// Resolves and opens the appropriate <see cref="IComicContentSource"/> for library comics,
-/// local CBZ files, local image folders, provider-backed image folders, and downloaded <c>.mcomic</c> packages.
+/// local CBZ/CBR/PDF files, local image folders, provider-backed image folders, and downloaded <c>.mcomic</c> packages
+/// using binary format detection and registered <see cref="IComicFormatAdapter"/> implementations.
 /// </summary>
 /// <param name="localStorage">The offline local comic storage abstraction.</param>
 /// <param name="providerRegistry">The content and storage provider registry.</param>
@@ -27,6 +28,8 @@ namespace MComic.Reader.Sources;
 /// <param name="imageInspector">The image header and extension inspector.</param>
 /// <param name="pageCache">The disposable page cache.</param>
 /// <param name="options">The reader configuration options.</param>
+/// <param name="formatDetector">Optional binary format signature detector.</param>
+/// <param name="formatAdapters">Optional registered format adapters.</param>
 public sealed class ComicContentSourceFactory(
     ILocalComicStorage localStorage,
     IComicProviderRegistry providerRegistry,
@@ -35,8 +38,25 @@ public sealed class ComicContentSourceFactory(
     INaturalPageOrderComparer naturalComparer,
     IImageMetadataInspector imageInspector,
     IReaderPageCache pageCache,
-    IOptions<ReaderOptions> options) : IComicContentSourceFactory
+    IOptions<ReaderOptions> options,
+    IComicFormatDetector? formatDetector = null,
+    IEnumerable<IComicFormatAdapter>? formatAdapters = null) : IComicContentSourceFactory
 {
+    /// <summary>
+    /// Holds the effective binary format detector.
+    /// </summary>
+    private readonly IComicFormatDetector _formatDetector = formatDetector ?? new ComicFormatDetector();
+
+    /// <summary>
+    /// Holds the ordered list of registered format adapters, falling back to built-in CBZ/CBR/PDF adapters when omitted.
+    /// </summary>
+    private readonly IReadOnlyList<IComicFormatAdapter> _formatAdapters = BuildAdapters(
+        formatAdapters,
+        naturalComparer,
+        imageInspector,
+        pageCache,
+        options);
+
     /// <inheritdoc />
     public async Task<IComicContentSource> OpenForComicAsync(
         ComicBook comic,
@@ -66,9 +86,9 @@ public sealed class ComicContentSourceFactory(
                 options.Value);
         }
 
-        // Remote CBZ: stream once into a disposable seekable cache file tracked by active lease so
-        // ZipArchive can inspect entries without buffering the entire archive in memory.
-        return await OpenRemoteCbzAsync(comic, cancellationToken).ConfigureAwait(false);
+        // Remote single-file comic (CBZ, CBR, PDF): stream once into a disposable seekable cache file
+        // tracked by active lease so format adapters can inspect/render pages without buffering the full file in RAM.
+        return await OpenRemoteSingleFileComicAsync(comic, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -83,59 +103,31 @@ public sealed class ComicContentSourceFactory(
             throw new ValidationException("CBZ file path cannot be null, empty, or whitespace.");
         }
 
-        cancellationToken.ThrowIfCancellationRequested();
+        return OpenLocalFileCoreAsync(filePath, ComicFormat.Cbz, "cbz", comicId, title, cancellationToken);
+    }
 
-        var fullPath = Path.GetFullPath(filePath.Trim());
-        if (!File.Exists(fullPath))
+    /// <inheritdoc />
+    public Task<IComicContentSource> OpenLocalFileAsync(
+        string filePath,
+        ComicId? comicId,
+        string? title,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(filePath))
         {
-            throw new NotFoundException("ComicArchive", fullPath);
+            throw new ValidationException("Comic file path cannot be null, empty, or whitespace.");
         }
 
-        var resolvedComicId = comicId ?? DeriveLocalComicId("cbz", fullPath);
-        var resolvedTitle = string.IsNullOrWhiteSpace(title)
-            ? Path.GetFileNameWithoutExtension(fullPath)
-            : title.Trim();
-
-        var lease = leaseTracker.Acquire(fullPath);
-        Stream? trackedStream = null;
-        try
+        var declaredFormat = ComicFormatResolver.FromFileExtension(filePath);
+        var kind = declaredFormat switch
         {
-            var fileStream = new FileStream(
-                fullPath,
-                FileMode.Open,
-                FileAccess.Read,
-                FileShare.Read,
-                GetBufferSize(),
-                FileOptions.Asynchronous | FileOptions.RandomAccess);
+            ComicFormat.Cbz => "cbz",
+            ComicFormat.Cbr => "cbr",
+            ComicFormat.Pdf => "pdf",
+            _ => "file",
+        };
 
-            trackedStream = new TrackedReaderStream(fileStream, lease);
-
-            var source = CbzArchiveContentSource.Open(
-                resolvedComicId,
-                resolvedTitle,
-                ComicFormat.Cbz,
-                trackedStream,
-                naturalComparer,
-                imageInspector,
-                pageCache,
-                options.Value,
-                cancellationToken);
-
-            return Task.FromResult<IComicContentSource>(source);
-        }
-        catch
-        {
-            if (trackedStream is not null)
-            {
-                trackedStream.Dispose();
-            }
-            else
-            {
-                lease.Dispose();
-            }
-
-            throw;
-        }
+        return OpenLocalFileCoreAsync(filePath, declaredFormat, kind, comicId, title, cancellationToken);
     }
 
     /// <inheritdoc />
@@ -172,8 +164,78 @@ public sealed class ComicContentSourceFactory(
     }
 
     /// <summary>
+    /// Opens a local single-file comic under an active lease, detecting its container format via binary signature
+    /// and delegating to the matching <see cref="IComicFormatAdapter"/>.
+    /// </summary>
+    /// <param name="filePath">The local file path.</param>
+    /// <param name="declaredFormat">The declared or extension-inferred format.</param>
+    /// <param name="idKind">The deterministic local comic identifier prefix.</param>
+    /// <param name="comicId">An optional explicit comic identifier.</param>
+    /// <param name="title">An optional explicit title.</param>
+    /// <param name="cancellationToken">The token used to cancel opening.</param>
+    /// <returns>An initialized <see cref="IComicContentSource"/>.</returns>
+    private async Task<IComicContentSource> OpenLocalFileCoreAsync(
+        string filePath,
+        ComicFormat declaredFormat,
+        string idKind,
+        ComicId? comicId,
+        string? title,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var fullPath = Path.GetFullPath(filePath.Trim());
+        if (!File.Exists(fullPath))
+        {
+            throw new NotFoundException("ComicArchive", fullPath);
+        }
+
+        var resolvedComicId = comicId ?? DeriveLocalComicId(idKind, fullPath);
+        var resolvedTitle = string.IsNullOrWhiteSpace(title)
+            ? Path.GetFileNameWithoutExtension(fullPath)
+            : title.Trim();
+
+        var lease = leaseTracker.Acquire(fullPath);
+        Stream? trackedStream = null;
+        try
+        {
+            var fileStream = new FileStream(
+                fullPath,
+                FileMode.Open,
+                FileAccess.Read,
+                FileShare.Read,
+                GetBufferSize(),
+                FileOptions.Asynchronous | FileOptions.RandomAccess);
+
+            trackedStream = new TrackedReaderStream(fileStream, lease);
+
+            return await OpenStreamWithAdapterAsync(
+                    resolvedComicId,
+                    resolvedTitle,
+                    declaredFormat,
+                    logicalFormatOverride: null,
+                    trackedStream,
+                    cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch
+        {
+            if (trackedStream is not null)
+            {
+                await trackedStream.DisposeAsync().ConfigureAwait(false);
+            }
+            else
+            {
+                lease.Dispose();
+            }
+
+            throw;
+        }
+    }
+
+    /// <summary>
     /// Opens a comic that has already been downloaded into Stage 3 <see cref="ILocalComicStorage"/>,
-    /// supporting both <see cref="ComicFormat.Cbz"/> and downloaded <see cref="ComicFormat.ImageFolder"/> (<c>.mcomic</c>) packages.
+    /// supporting CBZ, CBR, PDF, and downloaded <see cref="ComicFormat.ImageFolder"/> (<c>.mcomic</c>) packages.
     /// </summary>
     /// <param name="comic">The comic book entity.</param>
     /// <param name="cancellationToken">The token used to cancel the operation.</param>
@@ -187,43 +249,35 @@ public sealed class ComicContentSourceFactory(
 
         try
         {
-            if (comic.Format == ComicFormat.Cbz)
-            {
-                return CbzArchiveContentSource.Open(
-                    comic.Id,
-                    comic.Title,
-                    ComicFormat.Cbz,
-                    localStream,
-                    naturalComparer,
-                    imageInspector,
-                    pageCache,
-                    options.Value,
-                    cancellationToken);
-            }
-
             if (comic.Format == ComicFormat.ImageFolder)
             {
-                // Stage 3 stores downloaded ImageFolder content as a single .mcomic package file.
-                // Validate that the .mcomic container is a readable ZIP package.
-                if (!await HasZipSignatureAsync(localStream, cancellationToken).ConfigureAwait(false))
+                // Stage 3 stores downloaded ImageFolder content as a single .mcomic ZIP package.
+                var detected = await _formatDetector.DetectAsync(localStream, ComicFormat.Cbz, cancellationToken)
+                    .ConfigureAwait(false);
+                if (detected != ComicFormat.Cbz)
                 {
                     throw new CorruptArchiveException(
                         $"Downloaded ImageFolder package (.mcomic) for '{comic.Title}' is not a valid ZIP-based package.");
                 }
 
-                return CbzArchiveContentSource.Open(
-                    comic.Id,
-                    comic.Title,
-                    ComicFormat.ImageFolder,
-                    localStream,
-                    naturalComparer,
-                    imageInspector,
-                    pageCache,
-                    options.Value,
-                    cancellationToken);
+                var zipAdapter = ResolveAdapter(ComicFormat.Cbz);
+                return await zipAdapter.OpenAsync(
+                        comic.Id,
+                        comic.Title,
+                        ComicFormat.ImageFolder,
+                        localStream,
+                        cancellationToken)
+                    .ConfigureAwait(false);
             }
 
-            throw new UnsupportedComicFormatException(comic.Format);
+            return await OpenStreamWithAdapterAsync(
+                    comic.Id,
+                    comic.Title,
+                    comic.Format,
+                    logicalFormatOverride: null,
+                    localStream,
+                    cancellationToken)
+                .ConfigureAwait(false);
         }
         catch
         {
@@ -233,13 +287,13 @@ public sealed class ComicContentSourceFactory(
     }
 
     /// <summary>
-    /// Opens a remote CBZ comic by streaming it into a lease-tracked disposable cache file under <c>Cache/Pages/</c>
-    /// so <see cref="System.IO.Compression.ZipArchive"/> can read entries on demand without buffering the whole archive in RAM.
+    /// Opens a remote single-file comic (CBZ, CBR, or PDF) by streaming it into a lease-tracked disposable cache file
+    /// under <c>Cache/Pages/</c> so format adapters can read entries or render pages without buffering the full file in RAM.
     /// </summary>
     /// <param name="comic">The comic book entity.</param>
     /// <param name="cancellationToken">The token used to cancel the operation.</param>
     /// <returns>An initialized <see cref="IComicContentSource"/>.</returns>
-    private async Task<IComicContentSource> OpenRemoteCbzAsync(
+    private async Task<IComicContentSource> OpenRemoteSingleFileComicAsync(
         ComicBook comic,
         CancellationToken cancellationToken)
     {
@@ -247,12 +301,13 @@ public sealed class ComicContentSourceFactory(
         Directory.CreateDirectory(cacheRoot);
 
         var comicHash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(comic.Id.Value)));
-        var cachedArchivePath = Path.Combine(cacheRoot, $"{comicHash}.archive.cbz");
+        var cacheExtension = GetCacheFileExtension(comic.Format);
+        var cachedArchivePath = Path.Combine(cacheRoot, $"{comicHash}.archive.{cacheExtension}");
 
-        // Reuse an already-cached remote archive when present and valid to prevent redundant network downloads.
+        // Reuse an already-cached remote file when present and valid to prevent redundant network downloads.
         if (options.Value.UseDiskPageCache && File.Exists(cachedArchivePath))
         {
-            var cachedSource = await TryOpenCachedRemoteCbzAsync(comic, cachedArchivePath, cancellationToken)
+            var cachedSource = await TryOpenCachedRemoteFileAsync(comic, cachedArchivePath, cancellationToken)
                 .ConfigureAwait(false);
             if (cachedSource is not null)
             {
@@ -306,16 +361,14 @@ public sealed class ComicContentSourceFactory(
             trackedArchiveStream = new TrackedReaderStream(readStream, archiveLease);
             leaseTransferred = true;
 
-            return CbzArchiveContentSource.Open(
-                comic.Id,
-                comic.Title,
-                ComicFormat.Cbz,
-                trackedArchiveStream,
-                naturalComparer,
-                imageInspector,
-                pageCache,
-                options.Value,
-                cancellationToken);
+            return await OpenStreamWithAdapterAsync(
+                    comic.Id,
+                    comic.Title,
+                    comic.Format,
+                    logicalFormatOverride: null,
+                    trackedArchiveStream,
+                    cancellationToken)
+                .ConfigureAwait(false);
         }
         catch
         {
@@ -334,14 +387,14 @@ public sealed class ComicContentSourceFactory(
     }
 
     /// <summary>
-    /// Attempts to open a previously cached remote CBZ archive under an active lease,
+    /// Attempts to open a previously cached remote comic file under an active lease,
     /// discarding the cached file if it is unreadable or corrupted so the caller falls back to a fresh download.
     /// </summary>
     /// <param name="comic">The comic book entity.</param>
-    /// <param name="cachedArchivePath">The absolute path of the cached CBZ archive.</param>
+    /// <param name="cachedArchivePath">The absolute path of the cached comic file.</param>
     /// <param name="cancellationToken">The token used to cancel opening.</param>
-    /// <returns>An initialized <see cref="IComicContentSource"/> if the cached archive is valid; otherwise, <see langword="null"/>.</returns>
-    private async Task<IComicContentSource?> TryOpenCachedRemoteCbzAsync(
+    /// <returns>An initialized <see cref="IComicContentSource"/> if the cached file is valid; otherwise, <see langword="null"/>.</returns>
+    private async Task<IComicContentSource?> TryOpenCachedRemoteFileAsync(
         ComicBook comic,
         string cachedArchivePath,
         CancellationToken cancellationToken)
@@ -368,16 +421,14 @@ public sealed class ComicContentSourceFactory(
 
             trackedArchiveStream = new TrackedReaderStream(readStream, archiveLease);
 
-            return CbzArchiveContentSource.Open(
-                comic.Id,
-                comic.Title,
-                ComicFormat.Cbz,
-                trackedArchiveStream,
-                naturalComparer,
-                imageInspector,
-                pageCache,
-                options.Value,
-                cancellationToken);
+            return await OpenStreamWithAdapterAsync(
+                    comic.Id,
+                    comic.Title,
+                    comic.Format,
+                    logicalFormatOverride: null,
+                    trackedArchiveStream,
+                    cancellationToken)
+                .ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
@@ -409,62 +460,151 @@ public sealed class ComicContentSourceFactory(
     }
 
     /// <summary>
-    /// Validates that the comic format is supported by the Stage 4 reader engine.
+    /// Detects the stream's actual binary format via <see cref="IComicFormatDetector"/> and opens it through
+    /// the matching registered <see cref="IComicFormatAdapter"/>.
     /// </summary>
-    /// <param name="format">The comic format to check.</param>
-    private static void EnsureReaderSupportedFormat(ComicFormat format)
+    /// <param name="comicId">The comic book identifier.</param>
+    /// <param name="title">The comic display title.</param>
+    /// <param name="declaredFormat">The declared or extension-inferred format.</param>
+    /// <param name="logicalFormatOverride">An optional logical format override.</param>
+    /// <param name="stream">The seekable backing stream.</param>
+    /// <param name="cancellationToken">The token used to cancel opening.</param>
+    /// <returns>An initialized <see cref="IComicContentSource"/>.</returns>
+    private async Task<IComicContentSource> OpenStreamWithAdapterAsync(
+        ComicId comicId,
+        string title,
+        ComicFormat declaredFormat,
+        ComicFormat? logicalFormatOverride,
+        Stream stream,
+        CancellationToken cancellationToken)
     {
-        if (format is not (ComicFormat.Cbz or ComicFormat.ImageFolder))
+        var detectedFormat = await _formatDetector.DetectAsync(stream, declaredFormat, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (detectedFormat == ComicFormat.Unknown)
         {
+            if (declaredFormat is ComicFormat.Cb7 or ComicFormat.Cbt)
+            {
+                throw new UnsupportedComicFormatException(
+                    declaredFormat,
+                    $"Comic format '{declaredFormat}' is not supported by the reader engine.");
+            }
+
+            if (declaredFormat is ComicFormat.Cbz or ComicFormat.Cbr or ComicFormat.Pdf)
+            {
+                throw new CorruptArchiveException(
+                    $"The comic file for '{title}' does not contain a valid {declaredFormat} binary signature or is corrupted.");
+            }
+
             throw new UnsupportedComicFormatException(
-                format,
-                $"Comic format '{format}' is not supported by the reader engine. Supported formats are CBZ and ImageFolder.");
+                ComicFormat.Unknown,
+                $"The file for '{title}' does not match any supported comic format (CBZ, CBR, PDF).");
         }
+
+        var adapter = ResolveAdapter(detectedFormat);
+        var logicalFormat = logicalFormatOverride ?? detectedFormat;
+
+        return await adapter.OpenAsync(
+                comicId,
+                title,
+                logicalFormat,
+                stream,
+                cancellationToken)
+            .ConfigureAwait(false);
     }
 
     /// <summary>
-    /// Inspects the leading bytes of a seekable stream to determine whether it starts with a ZIP signature
-    /// (local file header <c>PK\x03\x04</c> or empty archive end-of-central-directory <c>PK\x05\x06</c>).
+    /// Resolves a registered <see cref="IComicFormatAdapter"/> capable of opening the specified format.
     /// </summary>
-    /// <param name="stream">The seekable stream to inspect.</param>
-    /// <param name="cancellationToken">The token used to cancel the read.</param>
-    /// <returns><see langword="true"/> if the stream starts with a valid ZIP signature; otherwise, <see langword="false"/>.</returns>
-    private static async Task<bool> HasZipSignatureAsync(Stream stream, CancellationToken cancellationToken)
+    /// <param name="format">The binary-detected comic format.</param>
+    /// <returns>The matching <see cref="IComicFormatAdapter"/>.</returns>
+    /// <exception cref="UnsupportedComicFormatException">Thrown when no adapter supports <paramref name="format"/>.</exception>
+    private IComicFormatAdapter ResolveAdapter(ComicFormat format)
     {
-        if (!stream.CanSeek)
+        foreach (var adapter in _formatAdapters)
         {
-            return false;
-        }
-
-        var originalPosition = stream.Position;
-        try
-        {
-            var header = new byte[4];
-            var totalRead = 0;
-            while (totalRead < header.Length)
+            if (adapter.CanOpen(format))
             {
-                var read = await stream.ReadAsync(header.AsMemory(totalRead), cancellationToken).ConfigureAwait(false);
-                if (read == 0)
-                {
-                    return false;
-                }
-
-                totalRead += read;
+                return adapter;
             }
+        }
 
-            return header[0] == 0x50 && header[1] == 0x4B &&
-                   ((header[2] == 0x03 && header[3] == 0x04) || (header[2] == 0x05 && header[3] == 0x06));
-        }
-        finally
+        throw new UnsupportedComicFormatException(
+            format,
+            $"No registered format adapter supports comic format '{format}'.");
+    }
+
+    /// <summary>
+    /// Validates that the comic format is supported by the reader engine (either ImageFolder or a registered format adapter).
+    /// </summary>
+    /// <param name="format">The comic format to check.</param>
+    private void EnsureReaderSupportedFormat(ComicFormat format)
+    {
+        if (format == ComicFormat.ImageFolder)
         {
-            stream.Position = originalPosition;
+            return;
         }
+
+        if (_formatAdapters.Any(adapter => adapter.CanOpen(format)))
+        {
+            return;
+        }
+
+        throw new UnsupportedComicFormatException(
+            format,
+            $"Comic format '{format}' is not supported by the reader engine. Supported formats are CBZ, CBR, PDF, and ImageFolder.");
+    }
+
+    /// <summary>
+    /// Returns the disposable cache file extension associated with a single-file comic format.
+    /// </summary>
+    /// <param name="format">The comic format.</param>
+    /// <returns>The lowercase file extension without leading dot.</returns>
+    private static string GetCacheFileExtension(ComicFormat format) => format switch
+    {
+        ComicFormat.Cbz => "cbz",
+        ComicFormat.Cbr => "cbr",
+        ComicFormat.Pdf => "pdf",
+        _ => "comic",
+    };
+
+    /// <summary>
+    /// Builds the effective read-only adapter list, defaulting to CBZ, CBR, and PDF adapters when none are supplied.
+    /// </summary>
+    /// <param name="injectedAdapters">The optionally injected format adapters.</param>
+    /// <param name="naturalComparer">The natural page order comparer.</param>
+    /// <param name="imageInspector">The image header inspector.</param>
+    /// <param name="pageCache">The disposable page cache.</param>
+    /// <param name="options">The reader options.</param>
+    /// <returns>A read-only list of format adapters.</returns>
+    private static IReadOnlyList<IComicFormatAdapter> BuildAdapters(
+        IEnumerable<IComicFormatAdapter>? injectedAdapters,
+        INaturalPageOrderComparer naturalComparer,
+        IImageMetadataInspector imageInspector,
+        IReaderPageCache pageCache,
+        IOptions<ReaderOptions> options)
+    {
+        if (injectedAdapters is not null)
+        {
+            var list = injectedAdapters.Where(adapter => adapter is not null).ToList();
+            if (list.Count > 0)
+            {
+                return list.AsReadOnly();
+            }
+        }
+
+        return new IComicFormatAdapter[]
+        {
+            new CbzComicFormatAdapter(naturalComparer, imageInspector, pageCache, options),
+            new CbrComicFormatAdapter(naturalComparer, imageInspector, pageCache, options),
+            new PdfComicFormatAdapter(pageCache, options),
+        };
     }
 
     /// <summary>
     /// Derives a deterministic local <see cref="ComicId"/> for ad-hoc local file or directory reads.
     /// </summary>
-    /// <param name="kind">The source kind prefix (<c>cbz</c> or <c>folder</c>).</param>
+    /// <param name="kind">The source kind prefix (<c>cbz</c>, <c>cbr</c>, <c>pdf</c>, or <c>folder</c>).</param>
     /// <param name="fullPath">The canonical absolute path.</param>
     /// <returns>A deterministic <see cref="ComicId"/>.</returns>
     private static ComicId DeriveLocalComicId(string kind, string fullPath)

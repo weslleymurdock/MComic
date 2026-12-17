@@ -4,6 +4,7 @@
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     xmlns:material="http://schemas.enisn-projects.io/dotnet/maui/uraniumui/material"
+    xmlns:models="clr-namespace:MComic.Models"
     xmlns:uranium="http://schemas.enisn-projects.io/dotnet/maui/uraniumui"
     xmlns:vm="clr-namespace:MComic.ViewModels"
     x:DataType="vm:SettingsViewModel"
@@ -190,13 +191,65 @@
 
             <!-- Providers -->
             <Border Style="{StaticResource CardBorderStyle}">
-                <VerticalStackLayout Spacing="6">
+                <VerticalStackLayout Spacing="12">
                     <Label
                         SemanticProperties.HeadingLevel="Level2"
                         Style="{StaticResource SectionTitleStyle}"
                         Text="{Binding Strings[Settings_ProvidersHeading]}" />
-                    <Label Style="{StaticResource CardTitleStyle}" Text="{Binding Strings[Settings_GoogleDriveStatusLabel]}" />
-                    <Label Style="{StaticResource MutedCaptionStyle}" Text="{Binding GoogleDriveStatusMessage}" />
+
+                    <VerticalStackLayout
+                        AutomationId="settings-providers-list"
+                        BindableLayout.ItemsSource="{Binding Providers}"
+                        IsVisible="{Binding HasProviders}"
+                        Spacing="12">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="models:ProviderCardItem">
+                                <Border Style="{StaticResource CardBorderStyle}">
+                                    <VerticalStackLayout Spacing="8">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                            <Label Style="{StaticResource CardTitleStyle}" Text="{Binding DisplayName}" />
+                                            <Border Grid.Column="1" Style="{StaticResource ChipBorderStyle}">
+                                                <Label Style="{StaticResource MutedCaptionStyle}" Text="{Binding AvailabilityLabel}" />
+                                            </Border>
+                                        </Grid>
+
+                                        <Label Style="{StaticResource MutedCaptionStyle}" Text="{Binding ConfigurationStatusLabel}" />
+                                        <Label Style="{StaticResource MutedCaptionStyle}" Text="{Binding CapabilitiesSummary}" />
+
+                                        <Button
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type vm:SettingsViewModel}}, Path=ToggleProviderEnabledCommand}"
+                                            CommandParameter="{Binding .}"
+                                            Style="{StaticResource SecondaryButtonStyle}"
+                                            Text="{Binding Source={RelativeSource AncestorType={x:Type vm:SettingsViewModel}}, Path=Strings[Settings_ProviderEnabledLabel]}" />
+
+                                        <VerticalStackLayout IsVisible="{Binding CanConfigurePublicLink}" Spacing="8">
+                                            <material:TextField
+                                                Title="{Binding Source={RelativeSource AncestorType={x:Type vm:SettingsViewModel}}, Path=Strings[Settings_ProviderPublicLinkLabel]}"
+                                                Text="{Binding PublicLinkInput}" />
+
+                                            <Label
+                                                IsVisible="{Binding HasValidationError}"
+                                                Style="{StaticResource ErrorTextStyle}"
+                                                Text="{Binding ValidationError}" />
+
+                                            <Button
+                                                Command="{Binding Source={RelativeSource AncestorType={x:Type vm:SettingsViewModel}}, Path=SaveProviderPublicLinkCommand}"
+                                                CommandParameter="{Binding .}"
+                                                Style="{StaticResource SecondaryButtonStyle}"
+                                                Text="{Binding Source={RelativeSource AncestorType={x:Type vm:SettingsViewModel}}, Path=Strings[Settings_ProviderSaveLink]}" />
+                                        </VerticalStackLayout>
+                                    </VerticalStackLayout>
+                                </Border>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+
+                    <VerticalStackLayout
+                        IsVisible="{Binding HasProviders, Converter={StaticResource InvertedBoolConverter}}"
+                        Spacing="4">
+                        <Label Style="{StaticResource CardTitleStyle}" Text="{Binding Strings[Settings_GoogleDriveStatusLabel]}" />
+                        <Label Style="{StaticResource MutedCaptionStyle}" Text="{Binding GoogleDriveStatusMessage}" />
+                    </VerticalStackLayout>
                 </VerticalStackLayout>
             </Border>
         </VerticalStackLayout>

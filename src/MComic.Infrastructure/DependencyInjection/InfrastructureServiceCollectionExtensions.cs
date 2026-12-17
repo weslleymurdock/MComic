@@ -129,6 +129,7 @@ public static class InfrastructureServiceCollectionExtensions
 
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IComicProvider, GoogleDriveComicProvider>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IComicStorageProvider, GoogleDriveStorageProvider>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IComicProviderMetadataProvider, GoogleDriveProviderMetadataProvider>());
 
         return services;
     }

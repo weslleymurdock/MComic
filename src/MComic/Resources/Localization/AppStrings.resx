@@ -210,4 +210,24 @@
   <data name="Settings_GoogleDriveStatusLabel" xml:space="preserve"><value>Google Drive (recursos públicos)</value></data>
   <data name="Settings_GoogleDriveConfigured" xml:space="preserve"><value>Chave de API configurada via ambiente</value></data>
   <data name="Settings_GoogleDriveNotConfigured" xml:space="preserve"><value>Chave de API não configurada. Defina a variável de ambiente MCOMIC_GOOGLE_DRIVE_API_KEY.</value></data>
+  <data name="Settings_ProviderEnabledLabel" xml:space="preserve"><value>Ativar provedor (desativar não remove quadrinhos salvos)</value></data>
+  <data name="Settings_ProviderStatusAvailable" xml:space="preserve"><value>Disponível</value></data>
+  <data name="Settings_ProviderStatusDisabled" xml:space="preserve"><value>Desativado</value></data>
+  <data name="Settings_ProviderStatusNeedsConfig" xml:space="preserve"><value>Configuração pendente</value></data>
+  <data name="Settings_ProviderConfigReady" xml:space="preserve"><value>Configuração válida</value></data>
+  <data name="Settings_ProviderConfigMissingApiKey" xml:space="preserve"><value>Chave de API necessária via variável de ambiente</value></data>
+  <data name="Settings_ProviderCapabilitiesLabel" xml:space="preserve"><value>Recursos: {0}</value></data>
+  <data name="Settings_ProviderCapFolders" xml:space="preserve"><value>Pastas públicas</value></data>
+  <data name="Settings_ProviderCapDirectFiles" xml:space="preserve"><value>Arquivos diretos</value></data>
+  <data name="Settings_ProviderCapMetadata" xml:space="preserve"><value>Metadados</value></data>
+  <data name="Settings_ProviderCapStreaming" xml:space="preserve"><value>Streaming</value></data>
+  <data name="Settings_ProviderCapOffline" xml:space="preserve"><value>Download offline</value></data>
+  <data name="Settings_ProviderPublicLinkLabel" xml:space="preserve"><value>Link público padrão (opcional)</value></data>
+  <data name="Settings_ProviderSaveLink" xml:space="preserve"><value>Salvar link</value></data>
+  <data name="Settings_ProviderLinkSaved" xml:space="preserve"><value>Link público padrão atualizado para {0}.</value></data>
+  <data name="Settings_ProviderLinkInvalid" xml:space="preserve"><value>Informe um link público ou identificador válido para este provedor.</value></data>
+  <data name="Settings_ProviderEnabledMessage" xml:space="preserve"><value>Provedor {0} ativado.</value></data>
+  <data name="Settings_ProviderDisabledMessage" xml:space="preserve"><value>Provedor {0} desativado. Os quadrinhos salvos permanecem na biblioteca.</value></data>
+  <data name="Discover_ProviderHeading" xml:space="preserve"><value>Provedor de conteúdo</value></data>
+  <data name="Discover_ProviderDisabledError" xml:space="preserve"><value>Este provedor está desativado nas Configurações. Ative-o para explorar novos conteúdos.</value></data>
 </root>

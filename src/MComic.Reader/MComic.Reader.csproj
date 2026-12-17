@@ -17,4 +17,9 @@
     <InternalsVisibleTo Include="MComic.Reader.Tests" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="PDFtoImage" />
+    <PackageReference Include="SharpCompress" />
+  </ItemGroup>
+
 </Project>

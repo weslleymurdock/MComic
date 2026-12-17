@@ -45,6 +45,10 @@ public static class ReaderServiceCollectionExtensions
         services.TryAddSingleton<INaturalPageOrderComparer, NaturalPageOrderComparer>();
         services.TryAddSingleton<IImageMetadataInspector, ImageMetadataInspector>();
         services.TryAddSingleton<IReaderPageCache, ReaderPageCache>();
+        services.TryAddSingleton<IComicFormatDetector, ComicFormatDetector>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IComicFormatAdapter, CbzComicFormatAdapter>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IComicFormatAdapter, CbrComicFormatAdapter>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IComicFormatAdapter, PdfComicFormatAdapter>());
         services.TryAddSingleton<IComicContentSourceFactory, ComicContentSourceFactory>();
 
         services.TryAddTransient<IComicReaderService, ComicReaderService>();

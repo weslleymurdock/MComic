@@ -100,6 +100,40 @@ public sealed class ComicReaderService(
     }
 
     /// <inheritdoc />
+    public async Task<IComicReaderSession> OpenLocalFileAsync(
+        string filePath,
+        ComicId? comicId = null,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        ComicBook? libraryComic = null;
+        if (comicId is { } specifiedId && !string.IsNullOrWhiteSpace(specifiedId.Value))
+        {
+            libraryComic = await libraryRepository.GetComicByIdAsync(specifiedId, cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        var source = await contentSourceFactory.OpenLocalFileAsync(
+                filePath,
+                comicId,
+                libraryComic?.Title,
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        try
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return await CreateSessionAsync(source, libraryComic, cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            await source.DisposeAsync().ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    /// <inheritdoc />
     public async Task<IComicReaderSession> OpenLocalImageFolderAsync(
         string directoryPath,
         ComicId? comicId = null,

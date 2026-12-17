@@ -25,6 +25,13 @@ public partial class DiscoverPage : UraniumContentPage
     }
 
     /// <inheritdoc />
+    protected override void OnAppearing()
+    {
+        base.OnAppearing();
+        _viewModel.RefreshProviders();
+    }
+
+    /// <inheritdoc />
     protected override void OnDisappearing()
     {
         base.OnDisappearing();

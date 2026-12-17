@@ -31,6 +31,19 @@ public interface IComicReaderService
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Opens a reader session directly over a local comic file (<c>.cbz</c>, <c>.cbr</c>, or <c>.pdf</c>),
+    /// detecting its format from binary signatures and selecting the appropriate format adapter.
+    /// </summary>
+    /// <param name="filePath">The path to the local comic file.</param>
+    /// <param name="comicId">An optional comic identifier used to correlate with library reading progress if present.</param>
+    /// <param name="cancellationToken">The token used to cancel the open operation.</param>
+    /// <returns>An active <see cref="IComicReaderSession"/> owned by the caller.</returns>
+    Task<IComicReaderSession> OpenLocalFileAsync(
+        string filePath,
+        ComicId? comicId = null,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Opens a reader session directly over a local directory containing comic page images.
     /// </summary>
     /// <param name="directoryPath">The path to the local image directory.</param>

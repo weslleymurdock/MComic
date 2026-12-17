@@ -35,6 +35,21 @@ public interface IComicContentSourceFactory
         CancellationToken cancellationToken);
 
     /// <summary>
+    /// Opens a local comic file (<c>.cbz</c>, <c>.cbr</c>, or <c>.pdf</c>) directly from disk,
+    /// detecting its format via binary file signatures rather than trusting file extensions alone.
+    /// </summary>
+    /// <param name="filePath">The absolute or relative path to the local comic file.</param>
+    /// <param name="comicId">An optional comic identifier; when omitted, a deterministic local identifier is derived.</param>
+    /// <param name="title">An optional display title; when omitted, the file name stem is used.</param>
+    /// <param name="cancellationToken">The token used to cancel the operation.</param>
+    /// <returns>An initialized <see cref="IComicContentSource"/> whose lifetime is owned by the caller.</returns>
+    Task<IComicContentSource> OpenLocalFileAsync(
+        string filePath,
+        ComicId? comicId,
+        string? title,
+        CancellationToken cancellationToken);
+
+    /// <summary>
     /// Opens a local directory of comic page images directly from disk.
     /// </summary>
     /// <param name="directoryPath">The path to the local image directory.</param>
