@@ -63,6 +63,7 @@
 		<ProjectReference Include="..\MComic.Application\MComic.Application.csproj" />
 		<ProjectReference Include="..\MComic.Domain\MComic.Domain.csproj" />
 		<ProjectReference Include="..\MComic.Infrastructure\MComic.Infrastructure.csproj" />
+		<ProjectReference Include="..\MComic.Reader\MComic.Reader.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>

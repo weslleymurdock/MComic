@@ -698,19 +698,19 @@ Implement the actual comic reading engine independently of the visual presentati
 
 ### Checklist
 
-- [ ] Define reader session.
-- [ ] Implement CBZ support.
-- [ ] Implement ZIP archive inspection.
-- [ ] Implement image entry identification.
-- [ ] Implement natural page ordering.
-- [ ] Implement image stream loading.
-- [ ] Implement page navigation.
-- [ ] Implement reading direction.
-- [ ] Implement reading progress updates.
-- [ ] Implement image metadata extraction.
-- [ ] Implement memory-aware image loading.
-- [ ] Implement resource disposal.
-- [ ] Implement reader tests.
+- [x] Define reader session.
+- [x] Implement CBZ support.
+- [x] Implement ZIP archive inspection.
+- [x] Implement image entry identification.
+- [x] Implement natural page ordering.
+- [x] Implement image stream loading.
+- [x] Implement page navigation.
+- [x] Implement reading direction.
+- [x] Implement reading progress updates.
+- [x] Implement image metadata extraction.
+- [x] Implement memory-aware image loading.
+- [x] Implement resource disposal.
+- [x] Implement reader tests.
 
 ### Initial Supported Formats
 
@@ -795,12 +795,12 @@ Document the reader engine contracts.
 
 ### Acceptance Criteria
 
-- [ ] CBZ archives can be opened.
-- [ ] Pages are correctly ordered.
-- [ ] Large archives do not require full extraction.
-- [ ] Navigation works.
-- [ ] Reading progress is restored.
-- [ ] Resource management is correct.
+- [x] CBZ archives can be opened.
+- [x] Pages are correctly ordered.
+- [x] Large archives do not require full extraction.
+- [x] Navigation works.
+- [x] Reading progress is restored.
+- [x] Resource management is correct.
 
 ---
 

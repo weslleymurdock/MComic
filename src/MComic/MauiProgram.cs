@@ -1,6 +1,7 @@
 using MComic.Application.Abstractions.Storage;
 using MComic.Application.DependencyInjection;
 using MComic.Infrastructure.DependencyInjection;
+using MComic.Reader.DependencyInjection;
 using MComic.Storage;
 using Microsoft.Extensions.Logging;
 
@@ -30,6 +31,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<IApplicationStoragePaths, MauiApplicationStoragePaths>();
         builder.Services.AddMComicApplication();
         builder.Services.AddMComicInfrastructure();
+        builder.Services.AddMComicReader();
 
 #if DEBUG
         builder.Logging.AddDebug();

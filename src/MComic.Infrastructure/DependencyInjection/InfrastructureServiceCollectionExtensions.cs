@@ -76,6 +76,8 @@ public static class InfrastructureServiceCollectionExtensions
         services.TryAddSingleton<IApplicationStoragePaths, DefaultApplicationStoragePaths>();
         services.TryAddSingleton<IStorageDirectoryResolver, StorageDirectoryResolver>();
         services.TryAddSingleton<IActiveStorageResourceTracker, ActiveStorageResourceTracker>();
+        services.TryAddSingleton<IStorageResourceLeaseTracker>(
+            serviceProvider => serviceProvider.GetRequiredService<IActiveStorageResourceTracker>());
 
         services.TryAddSingleton<ISqliteConnectionFactory, SqliteConnectionFactory>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<ISqliteSchemaMigration, InitialSchemaMigration>());
