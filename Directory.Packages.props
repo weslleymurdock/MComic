@@ -1,0 +1,13 @@
+<Project>
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Debug" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Maui.Controls" Version="11.0.20" />
+    <PackageVersion Include="NSubstitute" Version="6.2.0" />
+    <PackageVersion Include="xunit.v3" Version="4.0.4" />
+  </ItemGroup>
+</Project>

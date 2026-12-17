@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "installations": [
+    {
+      "kind": "agent",
+      "name": "expert-reviewer",
+      "scope": "project",
+      "path": ".github/agents/expert-reviewer.agent.md",
+      "entryKey": null,
+      "environments": [
+        "CopilotCli"
+      ],
+      "owner": "repository",
+      "origin": {
+        "repo": "dotnet/maui-labs",
+        "branch": "main",
+        "path": ".github/agents/expert-reviewer.agent.md",
+        "resolvedCommit": "4f188c68a0651792cafda795e82d3c8db0164b55"
+      },
+      "contentHash": "c8ca3974f67b9b90760b6f48ac24cea3eefb41c6371e3f7acb21cdd77d7a1d18"
+    }
+  ]
+}

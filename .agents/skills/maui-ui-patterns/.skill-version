@@ -1,0 +1,10 @@
+{
+  "contentHash": "e35eb03d0f45895ba2282a7ac8bd2ebaaa4dceafc8a108bd6318770b1494ec4d",
+  "resolvedCommit": "4f188c68a0651792cafda795e82d3c8db0164b55",
+  "name": "maui-ui-patterns",
+  "commit": "a90865a2da0513b3f16c5317e455af7c12566d5c",
+  "branch": "main",
+  "updatedAt": "2026-12-17T04:02:16.7863516Z",
+  "source": "dotnet/maui-labs",
+  "pluginPath": "plugins/dotnet-maui/skills/maui-ui-patterns"
+}

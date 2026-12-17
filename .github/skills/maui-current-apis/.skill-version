@@ -1,0 +1,10 @@
+{
+  "contentHash": "ad5ef0a09b1f680e85cb1b274f6fc3232c4cea55a3b39cb5143be38ad845c452",
+  "resolvedCommit": "4f188c68a0651792cafda795e82d3c8db0164b55",
+  "name": "maui-current-apis",
+  "commit": "a90865a2da0513b3f16c5317e455af7c12566d5c",
+  "branch": "main",
+  "updatedAt": "2026-12-17T04:02:16.7566649Z",
+  "source": "dotnet/maui-labs",
+  "pluginPath": "plugins/dotnet-maui/skills/maui-current-apis"
+}
