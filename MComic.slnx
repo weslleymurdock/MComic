@@ -3,9 +3,11 @@
     <Project Path="src/MComic/MComic.csproj" />
     <Project Path="src/MComic.Domain/MComic.Domain.csproj" />
     <Project Path="src/MComic.Application/MComic.Application.csproj" />
+    <Project Path="src/MComic.Infrastructure/MComic.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/MComic.Domain.Tests/MComic.Domain.Tests.csproj" />
     <Project Path="tests/MComic.Application.Tests/MComic.Application.Tests.csproj" />
+    <Project Path="tests/MComic.Infrastructure.Tests/MComic.Infrastructure.Tests.csproj" />
   </Folder>
 </Solution>
