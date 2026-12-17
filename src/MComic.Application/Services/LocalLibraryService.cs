@@ -44,6 +44,17 @@ public sealed class LocalLibraryService(
         return await localStorage.ExistsAsync(id, cancellationToken).ConfigureAwait(false);
     }
 
+    /// <inheritdoc />
+    public async Task RemoveLocalComicContentAsync(
+        string comicId,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var id = ParseComicId(comicId);
+        await localStorage.DeleteAsync(id, cancellationToken).ConfigureAwait(false);
+    }
+
     /// <summary>
     /// Validates and converts a raw comic identifier string into a <see cref="ComicId"/>.
     /// </summary>

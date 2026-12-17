@@ -812,23 +812,23 @@ Build the complete application interface using UraniumUI and MAUI.
 
 ### Checklist
 
-- [ ] Configure UraniumUI themes.
-- [ ] Configure light and dark modes.
-- [ ] Define typography and spacing.
-- [ ] Implement application navigation.
-- [ ] Implement home screen.
-- [ ] Implement library screen.
-- [ ] Implement collection browsing.
-- [ ] Implement comic details.
-- [ ] Implement reader screen.
-- [ ] Implement download management screen.
-- [ ] Implement favorites.
-- [ ] Implement settings.
-- [ ] Implement loading states.
-- [ ] Implement empty states.
-- [ ] Implement error states.
-- [ ] Implement responsive layouts.
-- [ ] Validate Android and Windows interfaces.
+- [x] Configure UraniumUI themes.
+- [x] Configure light and dark modes.
+- [x] Define typography and spacing.
+- [x] Implement application navigation.
+- [x] Implement home screen.
+- [x] Implement library screen.
+- [x] Implement collection browsing.
+- [x] Implement comic details.
+- [x] Implement reader screen.
+- [x] Implement download management screen.
+- [x] Implement favorites.
+- [x] Implement settings.
+- [x] Implement loading states.
+- [x] Implement empty states.
+- [x] Implement error states.
+- [x] Implement responsive layouts.
+- [x] Validate Android and Windows interfaces.
 
 ### Suggested Navigation
 
@@ -943,12 +943,12 @@ Provide a summary of implemented screens and remaining UX gaps.
 
 ### Acceptance Criteria
 
-- [ ] Navigation works.
-- [ ] All main screens are implemented.
-- [ ] UraniumUI is consistently applied.
-- [ ] Reader interactions work.
-- [ ] Themes work.
-- [ ] UI does not block during network or storage operations.
+- [x] Navigation works.
+- [x] All main screens are implemented.
+- [x] UraniumUI is consistently applied.
+- [x] Reader interactions work.
+- [x] Themes work.
+- [x] UI does not block during network or storage operations.
 
 ---
 

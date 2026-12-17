@@ -1,0 +1,213 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+
+  <!-- Navigation -->
+  <data name="Nav_Home" xml:space="preserve"><value>Home</value></data>
+  <data name="Nav_Library" xml:space="preserve"><value>Library</value></data>
+  <data name="Nav_Discover" xml:space="preserve"><value>Discover</value></data>
+  <data name="Nav_Downloads" xml:space="preserve"><value>Downloads</value></data>
+  <data name="Nav_Settings" xml:space="preserve"><value>Settings</value></data>
+  <data name="Nav_Details" xml:space="preserve"><value>Comic Details</value></data>
+  <data name="Nav_Reader" xml:space="preserve"><value>Reader</value></data>
+
+  <!-- Common -->
+  <data name="Common_AppName" xml:space="preserve"><value>MComic</value></data>
+  <data name="Common_Loading" xml:space="preserve"><value>Loading...</value></data>
+  <data name="Common_Retry" xml:space="preserve"><value>Retry</value></data>
+  <data name="Common_Refresh" xml:space="preserve"><value>Refresh</value></data>
+  <data name="Common_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Common_Confirm" xml:space="preserve"><value>Confirm</value></data>
+  <data name="Common_Remove" xml:space="preserve"><value>Remove</value></data>
+  <data name="Common_Open" xml:space="preserve"><value>Open</value></data>
+  <data name="Common_Read" xml:space="preserve"><value>Read</value></data>
+  <data name="Common_ContinueReading" xml:space="preserve"><value>Continue Reading</value></data>
+  <data name="Common_Download" xml:space="preserve"><value>Download</value></data>
+  <data name="Common_Downloaded" xml:space="preserve"><value>Downloaded</value></data>
+  <data name="Common_OfflineAvailable" xml:space="preserve"><value>Available offline</value></data>
+  <data name="Common_OnlineOnly" xml:space="preserve"><value>Online only</value></data>
+  <data name="Common_Favorite" xml:space="preserve"><value>Favorite</value></data>
+  <data name="Common_AddFavorite" xml:space="preserve"><value>Add to favorites</value></data>
+  <data name="Common_RemoveFavorite" xml:space="preserve"><value>Remove from favorites</value></data>
+  <data name="Common_Completed" xml:space="preserve"><value>Completed</value></data>
+  <data name="Common_PagesCount" xml:space="preserve"><value>{0} pages</value></data>
+  <data name="Common_ProgressPercent" xml:space="preserve"><value>{0:0}% completed</value></data>
+  <data name="Common_Unknown" xml:space="preserve"><value>Unavailable</value></data>
+  <data name="Common_Back" xml:space="preserve"><value>Back</value></data>
+  <data name="Common_Dismiss" xml:space="preserve"><value>Dismiss</value></data>
+  <data name="Common_ErrorUnexpected" xml:space="preserve"><value>An unexpected error occurred. Please try again.</value></data>
+  <data name="Common_ErrorNotFound" xml:space="preserve"><value>The requested item could not be found.</value></data>
+  <data name="Common_ErrorProviderAccess" xml:space="preserve"><value>Could not access the provider. Check connectivity and configuration.</value></data>
+  <data name="Common_ErrorValidation" xml:space="preserve"><value>The provided input is invalid. Please review and try again.</value></data>
+
+  <!-- Home -->
+  <data name="Home_Title" xml:space="preserve"><value>Home</value></data>
+  <data name="Home_Subtitle" xml:space="preserve"><value>Your comics and collections</value></data>
+  <data name="Home_Section_ContinueReading" xml:space="preserve"><value>Continue Reading</value></data>
+  <data name="Home_Section_RecentlyAdded" xml:space="preserve"><value>Recently Added</value></data>
+  <data name="Home_Section_RecentComics" xml:space="preserve"><value>Recent Comics</value></data>
+  <data name="Home_Section_Favorites" xml:space="preserve"><value>Favorites</value></data>
+  <data name="Home_Section_Collections" xml:space="preserve"><value>Available Collections</value></data>
+  <data name="Home_EmptyTitle" xml:space="preserve"><value>Your library is empty</value></data>
+  <data name="Home_EmptyMessage" xml:space="preserve"><value>Use the Discover tab to explore a public Google Drive folder and add comics to your library.</value></data>
+  <data name="Home_GoToDiscover" xml:space="preserve"><value>Go to Discover</value></data>
+  <data name="Home_CollectionComicsCount" xml:space="preserve"><value>{0} comics</value></data>
+  <data name="Home_ResumeHint" xml:space="preserve"><value>Resumes reading this comic</value></data>
+
+  <!-- Library -->
+  <data name="Library_Title" xml:space="preserve"><value>Library</value></data>
+  <data name="Library_SearchPlaceholder" xml:space="preserve"><value>Search by title...</value></data>
+  <data name="Library_FilterAll" xml:space="preserve"><value>All</value></data>
+  <data name="Library_FilterFavorites" xml:space="preserve"><value>Favorites</value></data>
+  <data name="Library_FilterDownloaded" xml:space="preserve"><value>Downloaded</value></data>
+  <data name="Library_SortTitle" xml:space="preserve"><value>Title</value></data>
+  <data name="Library_SortRecentlyAdded" xml:space="preserve"><value>Recently Added</value></data>
+  <data name="Library_SortRecentlyRead" xml:space="preserve"><value>Recently Read</value></data>
+  <data name="Library_LayoutGrid" xml:space="preserve"><value>Grid</value></data>
+  <data name="Library_LayoutList" xml:space="preserve"><value>List</value></data>
+  <data name="Library_EmptyTitle" xml:space="preserve"><value>No comics found</value></data>
+  <data name="Library_EmptyMessage" xml:space="preserve"><value>Adjust your filters or discover new collections in the Discover tab.</value></data>
+  <data name="Library_ToggleLayoutAccessibility" xml:space="preserve"><value>Switch between grid and list layout</value></data>
+  <data name="Library_SortAccessibility" xml:space="preserve"><value>Sort library</value></data>
+
+  <!-- Discover -->
+  <data name="Discover_Title" xml:space="preserve"><value>Discover</value></data>
+  <data name="Discover_Subtitle" xml:space="preserve"><value>Public Google Drive collections</value></data>
+  <data name="Discover_UrlLabel" xml:space="preserve"><value>Public Google Drive folder URL</value></data>
+  <data name="Discover_UrlPlaceholder" xml:space="preserve"><value>https://drive.google.com/drive/folders/...</value></data>
+  <data name="Discover_Button" xml:space="preserve"><value>Explore Collection</value></data>
+  <data name="Discover_ValidationEmptyUrl" xml:space="preserve"><value>Enter a public Google Drive folder URL.</value></data>
+  <data name="Discover_ValidationInvalidUrl" xml:space="preserve"><value>Enter a valid Google Drive URL (drive.google.com) or a valid folder identifier.</value></data>
+  <data name="Discover_CollectionsHeading" xml:space="preserve"><value>Collections Found</value></data>
+  <data name="Discover_ComicsHeading" xml:space="preserve"><value>Comics Found</value></data>
+  <data name="Discover_EmptyTitle" xml:space="preserve"><value>Discover public comics</value></data>
+  <data name="Discover_EmptyMessage" xml:space="preserve"><value>Paste a public Google Drive folder URL above to list available collections and comics.</value></data>
+  <data name="Discover_NoComicsFound" xml:space="preserve"><value>No supported comics were found in this collection.</value></data>
+  <data name="Discover_ProviderNotice" xml:space="preserve"><value>Initial provider: Google Drive (public resources). A Google Drive API key must be configured in the runtime environment.</value></data>
+  <data name="Discover_DownloadStarted" xml:space="preserve"><value>Download started for {0}.</value></data>
+
+  <!-- Details -->
+  <data name="Details_Title" xml:space="preserve"><value>Details</value></data>
+  <data name="Details_FormatLabel" xml:space="preserve"><value>Format</value></data>
+  <data name="Details_SeriesLabel" xml:space="preserve"><value>Series</value></data>
+  <data name="Details_IssueLabel" xml:space="preserve"><value>Issue</value></data>
+  <data name="Details_WritersLabel" xml:space="preserve"><value>Writers</value></data>
+  <data name="Details_ArtistsLabel" xml:space="preserve"><value>Artists</value></data>
+  <data name="Details_PublisherLabel" xml:space="preserve"><value>Publisher</value></data>
+  <data name="Details_GenresLabel" xml:space="preserve"><value>Genres</value></data>
+  <data name="Details_TagsLabel" xml:space="preserve"><value>Tags</value></data>
+  <data name="Details_DescriptionHeading" xml:space="preserve"><value>Synopsis</value></data>
+  <data name="Details_NoDescription" xml:space="preserve"><value>No description is available for this comic.</value></data>
+  <data name="Details_ProgressLabel" xml:space="preserve"><value>Reading progress</value></data>
+  <data name="Details_PageProgressFormat" xml:space="preserve"><value>Page {0} of {1} ({2:0}%)</value></data>
+  <data name="Details_NotStarted" xml:space="preserve"><value>Not started yet</value></data>
+  <data name="Details_DownloadStatusLabel" xml:space="preserve"><value>Offline availability</value></data>
+  <data name="Details_DownloadingProgress" xml:space="preserve"><value>Downloading... {0:0}%</value></data>
+  <data name="Details_DownloadingUnknown" xml:space="preserve"><value>Downloading...</value></data>
+  <data name="Details_RemoveDownload" xml:space="preserve"><value>Remove Download</value></data>
+  <data name="Details_RemoveDownloadTitle" xml:space="preserve"><value>Remove Offline Content</value></data>
+  <data name="Details_RemoveDownloadMessage" xml:space="preserve"><value>Do you want to remove the downloaded file for "{0}"? Library metadata and reading progress will be preserved.</value></data>
+  <data name="Details_CancelDownload" xml:space="preserve"><value>Cancel Download</value></data>
+  <data name="Details_MetadataHeading" xml:space="preserve"><value>Details</value></data>
+
+  <!-- Downloads -->
+  <data name="Downloads_Title" xml:space="preserve"><value>Downloads</value></data>
+  <data name="Downloads_ActiveHeading" xml:space="preserve"><value>Active Downloads</value></data>
+  <data name="Downloads_FailedHeading" xml:space="preserve"><value>Recent Failures</value></data>
+  <data name="Downloads_CompletedHeading" xml:space="preserve"><value>Downloaded Comics</value></data>
+  <data name="Downloads_EmptyTitle" xml:space="preserve"><value>No downloads yet</value></data>
+  <data name="Downloads_EmptyMessage" xml:space="preserve"><value>Downloaded comics become available for offline reading here.</value></data>
+  <data name="Downloads_StatusDownloading" xml:space="preserve"><value>Downloading ({0:0}%)</value></data>
+  <data name="Downloads_StatusDownloadingIndeterminate" xml:space="preserve"><value>Downloading...</value></data>
+  <data name="Downloads_StatusFailed" xml:space="preserve"><value>Failed: {0}</value></data>
+  <data name="Downloads_StoredSize" xml:space="preserve"><value>{0} • Available offline</value></data>
+  <data name="Downloads_RemoveConfirmTitle" xml:space="preserve"><value>Remove Download</value></data>
+  <data name="Downloads_RemoveConfirmMessage" xml:space="preserve"><value>Do you want to remove the offline content for "{0}"?</value></data>
+
+  <!-- Reader -->
+  <data name="Reader_Title" xml:space="preserve"><value>Reader</value></data>
+  <data name="Reader_PageIndicator" xml:space="preserve"><value>Page {0} of {1}</value></data>
+  <data name="Reader_PreviousPage" xml:space="preserve"><value>Previous page</value></data>
+  <data name="Reader_NextPage" xml:space="preserve"><value>Next page</value></data>
+  <data name="Reader_ModeSinglePage" xml:space="preserve"><value>Single Page</value></data>
+  <data name="Reader_ModeHorizontal" xml:space="preserve"><value>Horizontal</value></data>
+  <data name="Reader_ModeVertical" xml:space="preserve"><value>Vertical</value></data>
+  <data name="Reader_DirectionLtr" xml:space="preserve"><value>Left to Right</value></data>
+  <data name="Reader_DirectionRtl" xml:space="preserve"><value>Right to Left</value></data>
+  <data name="Reader_FitWidth" xml:space="preserve"><value>Fit Width</value></data>
+  <data name="Reader_FitHeight" xml:space="preserve"><value>Fit Height</value></data>
+  <data name="Reader_FitOriginal" xml:space="preserve"><value>Original Size</value></data>
+  <data name="Reader_ZoomIn" xml:space="preserve"><value>Zoom in</value></data>
+  <data name="Reader_ZoomOut" xml:space="preserve"><value>Zoom out</value></data>
+  <data name="Reader_ZoomReset" xml:space="preserve"><value>Reset zoom</value></data>
+  <data name="Reader_ZoomLevel" xml:space="preserve"><value>{0:0}%</value></data>
+  <data name="Reader_ToggleControls" xml:space="preserve"><value>Show or hide reader controls</value></data>
+  <data name="Reader_ErrorOpenSession" xml:space="preserve"><value>Could not open the comic for reading.</value></data>
+  <data name="Reader_ErrorLoadPage" xml:space="preserve"><value>Could not load this page.</value></data>
+  <data name="Reader_EmptyComic" xml:space="preserve"><value>This comic does not contain any readable pages.</value></data>
+  <data name="Reader_PageAccessibility" xml:space="preserve"><value>Page {0} of {1} of the comic</value></data>
+
+  <!-- Settings -->
+  <data name="Settings_Title" xml:space="preserve"><value>Settings</value></data>
+  <data name="Settings_AppearanceHeading" xml:space="preserve"><value>Appearance</value></data>
+  <data name="Settings_ThemeLabel" xml:space="preserve"><value>Theme</value></data>
+  <data name="Settings_ThemeSystem" xml:space="preserve"><value>System</value></data>
+  <data name="Settings_ThemeLight" xml:space="preserve"><value>Light</value></data>
+  <data name="Settings_ThemeDark" xml:space="preserve"><value>Dark</value></data>
+  <data name="Settings_LanguageLabel" xml:space="preserve"><value>Language</value></data>
+  <data name="Settings_LanguagePtBr" xml:space="preserve"><value>Português (Brasil)</value></data>
+  <data name="Settings_LanguageEnUs" xml:space="preserve"><value>English (United States)</value></data>
+  <data name="Settings_ReaderHeading" xml:space="preserve"><value>Reading Preferences</value></data>
+  <data name="Settings_ReadingModeLabel" xml:space="preserve"><value>Default reading mode</value></data>
+  <data name="Settings_ReadingDirectionLabel" xml:space="preserve"><value>Default reading direction</value></data>
+  <data name="Settings_FitModeLabel" xml:space="preserve"><value>Default page fit</value></data>
+  <data name="Settings_HideControlsOnTapLabel" xml:space="preserve"><value>Hide controls when tapping page</value></data>
+  <data name="Settings_StorageHeading" xml:space="preserve"><value>Storage &amp; Cache</value></data>
+  <data name="Settings_CacheUsageLabel" xml:space="preserve"><value>Current temporary cache usage</value></data>
+  <data name="Settings_ClearCache" xml:space="preserve"><value>Clear Cache</value></data>
+  <data name="Settings_ClearCacheConfirmTitle" xml:space="preserve"><value>Clear Temporary Cache</value></data>
+  <data name="Settings_ClearCacheConfirmMessage" xml:space="preserve"><value>Do you want to clear temporary cache files? Your downloaded comics and reading progress will not be affected.</value></data>
+  <data name="Settings_CacheClearedMessage" xml:space="preserve"><value>Cache cleared ({0} files removed).</value></data>
+  <data name="Settings_ProvidersHeading" xml:space="preserve"><value>Providers</value></data>
+  <data name="Settings_GoogleDriveStatusLabel" xml:space="preserve"><value>Google Drive (public resources)</value></data>
+  <data name="Settings_GoogleDriveConfigured" xml:space="preserve"><value>API key configured via environment</value></data>
+  <data name="Settings_GoogleDriveNotConfigured" xml:space="preserve"><value>API key not configured. Set the MCOMIC_GOOGLE_DRIVE_API_KEY environment variable.</value></data>
+</root>

@@ -7,6 +7,7 @@
     <Project Path="src/MComic.Reader/MComic.Reader.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/MComic.App.Tests/MComic.App.Tests.csproj" />
     <Project Path="tests/MComic.Domain.Tests/MComic.Domain.Tests.csproj" />
     <Project Path="tests/MComic.Application.Tests/MComic.Application.Tests.csproj" />
     <Project Path="tests/MComic.Infrastructure.Tests/MComic.Infrastructure.Tests.csproj" />

@@ -1,0 +1,242 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<uranium:UraniumContentPage
+    x:Class="MComic.Pages.ReaderPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:models="clr-namespace:MComic.Models"
+    xmlns:uranium="http://schemas.enisn-projects.io/dotnet/maui/uraniumui"
+    xmlns:vm="clr-namespace:MComic.ViewModels"
+    x:DataType="vm:ReaderViewModel"
+    BackgroundColor="{StaticResource ReaderBackdrop}"
+    Shell.NavBarIsVisible="False"
+    Shell.TabBarIsVisible="False"
+    Title="{Binding Strings[Reader_Title]}">
+
+    <Grid SafeAreaEdges="Container">
+        <!-- Single-Page & Horizontal Reading Surface -->
+        <ScrollView
+            AutomationId="reader-single-surface"
+            IsVisible="{Binding IsSingleOrHorizontalMode}"
+            Orientation="Both">
+            <Grid>
+                <Image
+                    x:Name="CurrentPageImage"
+                    AutomationId="reader-current-page-image"
+                    Aspect="AspectFit"
+                    HorizontalOptions="Center"
+                    Scale="{Binding ZoomScale}"
+                    SemanticProperties.Description="{Binding PageAccessibilityLabel}"
+                    Source="{Binding CurrentPageImageBytes, Converter={StaticResource BytesToImageSourceConverter}}"
+                    VerticalOptions="Center" />
+
+                <Grid.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding ToggleControlsCommand}" />
+                    <SwipeGestureRecognizer Command="{Binding SwipeLeftCommand}" Direction="Left" />
+                    <SwipeGestureRecognizer Command="{Binding SwipeRightCommand}" Direction="Right" />
+                </Grid.GestureRecognizers>
+            </Grid>
+        </ScrollView>
+
+        <!-- Vertical Scrolling Surface (Bounded Window Loading) -->
+        <CollectionView
+            x:Name="VerticalPagesCollectionView"
+            AutomationId="reader-vertical-surface"
+            IsVisible="{Binding IsVerticalMode}"
+            ItemsSource="{Binding VerticalPages}"
+            ItemsUpdatingScrollMode="KeepScrollOffset"
+            Scrolled="OnVerticalCollectionScrolled">
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="models:ReaderPageSlot">
+                    <Grid Margin="0,4" MinimumHeightRequest="420">
+                        <Image
+                            Aspect="AspectFit"
+                            HorizontalOptions="Fill"
+                            Source="{Binding ImageBytes, Converter={StaticResource BytesToImageSourceConverter}}" />
+                        <ActivityIndicator
+                            HorizontalOptions="Center"
+                            IsRunning="{Binding IsLoading}"
+                            IsVisible="{Binding IsLoading}"
+                            VerticalOptions="Center" />
+                        <Grid.GestureRecognizers>
+                            <TapGestureRecognizer
+                                Command="{Binding Source={RelativeSource AncestorType={x:Type vm:ReaderViewModel}}, Path=ToggleControlsCommand}" />
+                        </Grid.GestureRecognizers>
+                    </Grid>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+
+        <!-- Loading Indicator -->
+        <ActivityIndicator
+            AutomationId="reader-loading"
+            HorizontalOptions="Center"
+            IsRunning="{Binding IsLoadingPage}"
+            IsVisible="{Binding IsLoadingPage}"
+            VerticalOptions="Center" />
+
+        <!-- Session or Page Error Overlay -->
+        <Border
+            AutomationId="reader-error"
+            HorizontalOptions="Center"
+            IsVisible="{Binding HasError}"
+            Margin="24"
+            Style="{StaticResource ErrorBannerStyle}"
+            VerticalOptions="Center">
+            <VerticalStackLayout Spacing="10">
+                <Label Style="{StaticResource ErrorTextStyle}" Text="{Binding ErrorMessage}" />
+                <Button
+                    Command="{Binding CloseReaderCommand}"
+                    Style="{StaticResource SecondaryButtonStyle}"
+                    Text="{Binding Strings[Common_Back]}" />
+            </VerticalStackLayout>
+        </Border>
+
+        <Border
+            AutomationId="reader-page-error"
+            HorizontalOptions="Center"
+            IsVisible="{Binding HasPageError}"
+            Margin="24"
+            Style="{StaticResource ErrorBannerStyle}"
+            VerticalOptions="Center">
+            <VerticalStackLayout Spacing="10">
+                <Label Style="{StaticResource ErrorTextStyle}" Text="{Binding PageErrorMessage}" />
+                <Button
+                    Command="{Binding RetryCurrentPageCommand}"
+                    Style="{StaticResource SecondaryButtonStyle}"
+                    Text="{Binding Strings[Common_Retry]}" />
+            </VerticalStackLayout>
+        </Border>
+
+        <!-- Top Controls Overlay -->
+        <Grid
+            AutomationId="reader-top-controls"
+            BackgroundColor="{StaticResource ReaderOverlay}"
+            ColumnDefinitions="Auto,*,Auto"
+            ColumnSpacing="12"
+            IsVisible="{Binding AreControlsVisible}"
+            Padding="12"
+            VerticalOptions="Start">
+            <Button
+                AutomationId="reader-back-button"
+                Command="{Binding CloseReaderCommand}"
+                SemanticProperties.Description="{Binding Strings[Common_Back]}"
+                Style="{StaticResource ReaderControlButtonStyle}"
+                Text="{Binding Strings[Common_Back]}" />
+
+            <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                <Label
+                    FontAttributes="Bold"
+                    FontSize="15"
+                    LineBreakMode="TailTruncation"
+                    Text="{Binding ComicTitle}"
+                    TextColor="{StaticResource White}" />
+                <Label
+                    AutomationId="reader-page-indicator"
+                    FontSize="12"
+                    Text="{Binding PageIndicatorText}"
+                    TextColor="{StaticResource Gray300}" />
+            </VerticalStackLayout>
+
+            <Label
+                Grid.Column="2"
+                FontSize="12"
+                Text="{Binding ZoomPercentLabel}"
+                TextColor="{StaticResource White}"
+                VerticalOptions="Center" />
+        </Grid>
+
+        <!-- Bottom Controls Overlay -->
+        <VerticalStackLayout
+            AutomationId="reader-bottom-controls"
+            BackgroundColor="{StaticResource ReaderOverlay}"
+            IsVisible="{Binding AreControlsVisible}"
+            Padding="12"
+            Spacing="10"
+            VerticalOptions="End">
+
+            <ProgressBar Progress="{Binding ProgressRatio}" />
+
+            <!-- Primary Page Navigation -->
+            <Grid ColumnDefinitions="*,Auto,*" ColumnSpacing="10">
+                <Button
+                    AutomationId="reader-prev-button"
+                    Command="{Binding PreviousPageCommand}"
+                    Style="{StaticResource ReaderControlButtonStyle}"
+                    Text="{Binding Strings[Reader_PreviousPage]}" />
+
+                <HorizontalStackLayout Grid.Column="1" Spacing="6" VerticalOptions="Center">
+                    <Button
+                        AutomationId="reader-zoom-out-button"
+                        Command="{Binding ZoomOutCommand}"
+                        SemanticProperties.Description="{Binding Strings[Reader_ZoomOut]}"
+                        Style="{StaticResource ReaderControlButtonStyle}"
+                        Text="-" />
+                    <Button
+                        AutomationId="reader-zoom-reset-button"
+                        Command="{Binding ResetZoomCommand}"
+                        SemanticProperties.Description="{Binding Strings[Reader_ZoomReset]}"
+                        Style="{StaticResource ReaderControlButtonStyle}"
+                        Text="{Binding ZoomPercentLabel}" />
+                    <Button
+                        AutomationId="reader-zoom-in-button"
+                        Command="{Binding ZoomInCommand}"
+                        SemanticProperties.Description="{Binding Strings[Reader_ZoomIn]}"
+                        Style="{StaticResource ReaderControlButtonStyle}"
+                        Text="+" />
+                </HorizontalStackLayout>
+
+                <Button
+                    Grid.Column="2"
+                    AutomationId="reader-next-button"
+                    Command="{Binding NextPageCommand}"
+                    Style="{StaticResource ReaderControlButtonStyle}"
+                    Text="{Binding Strings[Reader_NextPage]}" />
+            </Grid>
+
+            <!-- Reading Mode, Direction & Fit Controls -->
+            <FlexLayout Wrap="Wrap" JustifyContent="Center">
+                <Button
+                    Margin="3"
+                    AutomationId="reader-mode-single"
+                    Command="{Binding SetReadingModeCommand}"
+                    CommandParameter="SinglePage"
+                    Style="{StaticResource ReaderControlButtonStyle}"
+                    Text="{Binding Strings[Reader_ModeSinglePage]}" />
+                <Button
+                    Margin="3"
+                    AutomationId="reader-mode-horizontal"
+                    Command="{Binding SetReadingModeCommand}"
+                    CommandParameter="Horizontal"
+                    Style="{StaticResource ReaderControlButtonStyle}"
+                    Text="{Binding Strings[Reader_ModeHorizontal]}" />
+                <Button
+                    Margin="3"
+                    AutomationId="reader-mode-vertical"
+                    Command="{Binding SetReadingModeCommand}"
+                    CommandParameter="Vertical"
+                    Style="{StaticResource ReaderControlButtonStyle}"
+                    Text="{Binding Strings[Reader_ModeVertical]}" />
+                <Button
+                    Margin="3"
+                    AutomationId="reader-toggle-direction"
+                    Command="{Binding ToggleReadingDirectionCommand}"
+                    Style="{StaticResource ReaderControlButtonStyle}"
+                    Text="{Binding ReadingDirectionLabel}" />
+                <Button
+                    Margin="3"
+                    AutomationId="reader-fit-width"
+                    Command="{Binding SetFitModeCommand}"
+                    CommandParameter="FitWidth"
+                    Style="{StaticResource ReaderControlButtonStyle}"
+                    Text="{Binding Strings[Reader_FitWidth]}" />
+                <Button
+                    Margin="3"
+                    AutomationId="reader-fit-height"
+                    Command="{Binding SetFitModeCommand}"
+                    CommandParameter="FitHeight"
+                    Style="{StaticResource ReaderControlButtonStyle}"
+                    Text="{Binding Strings[Reader_FitHeight]}" />
+            </FlexLayout>
+        </VerticalStackLayout>
+    </Grid>
+</uranium:UraniumContentPage>

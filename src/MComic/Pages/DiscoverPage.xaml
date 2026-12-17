@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<uranium:UraniumContentPage
+    x:Class="MComic.Pages.DiscoverPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:material="http://schemas.enisn-projects.io/dotnet/maui/uraniumui/material"
+    xmlns:models="clr-namespace:MComic.Models"
+    xmlns:uranium="http://schemas.enisn-projects.io/dotnet/maui/uraniumui"
+    xmlns:vm="clr-namespace:MComic.ViewModels"
+    x:DataType="vm:DiscoverViewModel"
+    Title="{Binding Strings[Discover_Title]}">
+
+    <Grid RowDefinitions="Auto,Auto,*" Padding="{StaticResource PagePadding}" RowSpacing="12" SafeAreaEdges="Container">
+        <!-- Google Drive Public Folder URL Form -->
+        <Border Style="{StaticResource CardBorderStyle}">
+            <VerticalStackLayout Spacing="10">
+                <Label
+                    SemanticProperties.HeadingLevel="Level2"
+                    Style="{StaticResource SectionTitleStyle}"
+                    Text="{Binding Strings[Discover_Subtitle]}" />
+
+                <material:TextField
+                    AutomationId="discover-url-input"
+                    Title="{Binding Strings[Discover_UrlLabel]}"
+                    Text="{Binding FolderUrl}" />
+
+                <Label
+                    AutomationId="discover-validation-error"
+                    IsVisible="{Binding HasValidationError}"
+                    Style="{StaticResource ErrorTextStyle}"
+                    Text="{Binding ValidationError}" />
+
+                <Button
+                    AutomationId="discover-submit-button"
+                    Command="{Binding DiscoverCommand}"
+                    Text="{Binding Strings[Discover_Button]}" />
+
+                <Label
+                    IsVisible="{Binding IsGoogleDriveApiKeyConfigured, Converter={StaticResource InvertedBoolConverter}}"
+                    Style="{StaticResource MutedCaptionStyle}"
+                    Text="{Binding Strings[Discover_ProviderNotice]}" />
+            </VerticalStackLayout>
+        </Border>
+
+        <!-- Loading, Status & Error -->
+        <VerticalStackLayout Grid.Row="1" Spacing="8">
+            <ActivityIndicator
+                AutomationId="discover-loading"
+                IsRunning="{Binding IsBusy}"
+                IsVisible="{Binding IsBusy}" />
+
+            <Border
+                AutomationId="discover-error"
+                IsVisible="{Binding HasError}"
+                Style="{StaticResource ErrorBannerStyle}">
+                <Label Style="{StaticResource ErrorTextStyle}" Text="{Binding ErrorMessage}" />
+            </Border>
+
+            <Border
+                IsVisible="{Binding HasStatusMessage}"
+                Style="{StaticResource ChipBorderStyle}">
+                <Label Text="{Binding StatusMessage}" />
+            </Border>
+        </VerticalStackLayout>
+
+        <!-- Results Area -->
+        <Grid Grid.Row="2" RowDefinitions="Auto,*">
+            <!-- Nested Collections -->
+            <VerticalStackLayout IsVisible="{Binding HasDiscoveredCollections}" Spacing="8" Margin="0,0,0,12">
+                <Label
+                    SemanticProperties.HeadingLevel="Level2"
+                    Style="{StaticResource SectionTitleStyle}"
+                    Text="{Binding Strings[Discover_CollectionsHeading]}" />
+                <CollectionView
+                    AutomationId="discover-collections-list"
+                    HeightRequest="92"
+                    ItemsSource="{Binding DiscoveredCollections}"
+                    ItemsLayout="HorizontalList">
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate x:DataType="models:CollectionCardItem">
+                            <Border Margin="0,0,10,0" WidthRequest="200" Style="{StaticResource CardBorderStyle}">
+                                <VerticalStackLayout VerticalOptions="Center" Spacing="4">
+                                    <Label Style="{StaticResource CardTitleStyle}" Text="{Binding Name}" />
+                                    <Label Style="{StaticResource MutedCaptionStyle}" Text="{Binding SourceResourceId}" LineBreakMode="TailTruncation" />
+                                </VerticalStackLayout>
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer
+                                        Command="{Binding Source={RelativeSource AncestorType={x:Type vm:DiscoverViewModel}}, Path=SelectCollectionCommand}"
+                                        CommandParameter="{Binding .}" />
+                                </Border.GestureRecognizers>
+                            </Border>
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+                </CollectionView>
+            </VerticalStackLayout>
+
+            <!-- Discovered Comics -->
+            <CollectionView
+                Grid.Row="1"
+                AutomationId="discover-comics-list"
+                ItemsSource="{Binding DiscoveredComics}">
+                <CollectionView.EmptyView>
+                    <VerticalStackLayout Padding="24" Spacing="8" HorizontalOptions="Center" VerticalOptions="Center">
+                        <Label
+                            HorizontalTextAlignment="Center"
+                            IsVisible="{Binding ShowInitialEmptyState}"
+                            SemanticProperties.HeadingLevel="Level2"
+                            Style="{StaticResource SectionTitleStyle}"
+                            Text="{Binding Strings[Discover_EmptyTitle]}" />
+                        <Label
+                            HorizontalTextAlignment="Center"
+                            IsVisible="{Binding ShowInitialEmptyState}"
+                            Style="{StaticResource MutedCaptionStyle}"
+                            Text="{Binding Strings[Discover_EmptyMessage]}" />
+                        <Label
+                            HorizontalTextAlignment="Center"
+                            IsVisible="{Binding ShowNoResultsState}"
+                            Style="{StaticResource MutedCaptionStyle}"
+                            Text="{Binding Strings[Discover_NoComicsFound]}" />
+                    </VerticalStackLayout>
+                </CollectionView.EmptyView>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="models:ComicCardItem">
+                        <Border Margin="0,0,0,10" Style="{StaticResource CardBorderStyle}">
+                            <Grid ColumnDefinitions="64,*,Auto" ColumnSpacing="12">
+                                <Border
+                                    HeightRequest="86"
+                                    WidthRequest="64"
+                                    BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceVariant}, Dark={StaticResource SurfaceVariantDark}}"
+                                    StrokeThickness="0"
+                                    StrokeShape="RoundRectangle 8">
+                                    <Image
+                                        Aspect="AspectFill"
+                                        AutomationProperties.IsInAccessibleTree="False"
+                                        Source="{Binding CoverBytes, Converter={StaticResource BytesToImageSourceConverter}}" />
+                                </Border>
+                                <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="4">
+                                    <Label Style="{StaticResource CardTitleStyle}" Text="{Binding Title}" />
+                                    <Label Style="{StaticResource MutedCaptionStyle}" Text="{Binding FormatLabel}" />
+                                </VerticalStackLayout>
+                                <Button
+                                    Grid.Column="2"
+                                    Command="{Binding Source={RelativeSource AncestorType={x:Type vm:DiscoverViewModel}}, Path=DownloadComicCommand}"
+                                    CommandParameter="{Binding .}"
+                                    Style="{StaticResource SecondaryButtonStyle}"
+                                    Text="{Binding Source={RelativeSource AncestorType={x:Type vm:DiscoverViewModel}}, Path=Strings[Common_Download]}"
+                                    VerticalOptions="Center" />
+                            </Grid>
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer
+                                    Command="{Binding Source={RelativeSource AncestorType={x:Type vm:DiscoverViewModel}}, Path=OpenDetailsCommand}"
+                                    CommandParameter="{Binding .}" />
+                            </Border.GestureRecognizers>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </Grid>
+    </Grid>
+</uranium:UraniumContentPage>

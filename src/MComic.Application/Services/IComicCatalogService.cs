@@ -15,6 +15,13 @@ public interface IComicCatalogService
     Task<GetCollectionsResponse> GetCollectionsAsync(CancellationToken cancellationToken);
 
     /// <summary>
+    /// Retrieves all comic books stored in the local library along with their reading progress and offline availability.
+    /// </summary>
+    /// <param name="cancellationToken">The token used to cancel the operation.</param>
+    /// <returns>A read-only list of detailed comic book DTOs representing the local library.</returns>
+    Task<IReadOnlyList<ComicDetailsDto>> GetLibraryComicsAsync(CancellationToken cancellationToken);
+
+    /// <summary>
     /// Retrieves full details for a specific comic book, including reading progress and offline availability.
     /// </summary>
     /// <param name="comicId">The unique comic book identifier.</param>

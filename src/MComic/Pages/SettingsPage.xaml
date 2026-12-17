@@ -1,0 +1,204 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<uranium:UraniumContentPage
+    x:Class="MComic.Pages.SettingsPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:material="http://schemas.enisn-projects.io/dotnet/maui/uraniumui/material"
+    xmlns:uranium="http://schemas.enisn-projects.io/dotnet/maui/uraniumui"
+    xmlns:vm="clr-namespace:MComic.ViewModels"
+    x:DataType="vm:SettingsViewModel"
+    Title="{Binding Strings[Settings_Title]}">
+
+    <ScrollView SafeAreaEdges="Container">
+        <VerticalStackLayout Padding="{StaticResource PagePadding}" Spacing="16">
+            <ActivityIndicator
+                AutomationId="settings-loading"
+                IsRunning="{Binding IsBusy}"
+                IsVisible="{Binding IsBusy}" />
+
+            <Border
+                AutomationId="settings-error"
+                IsVisible="{Binding HasError}"
+                Style="{StaticResource ErrorBannerStyle}">
+                <Label Style="{StaticResource ErrorTextStyle}" Text="{Binding ErrorMessage}" />
+            </Border>
+
+            <Border
+                IsVisible="{Binding HasStatusMessage}"
+                Style="{StaticResource ChipBorderStyle}">
+                <Label Text="{Binding StatusMessage}" />
+            </Border>
+
+            <!-- Appearance & Language -->
+            <Border Style="{StaticResource CardBorderStyle}">
+                <VerticalStackLayout Spacing="12">
+                    <Label
+                        SemanticProperties.HeadingLevel="Level2"
+                        Style="{StaticResource SectionTitleStyle}"
+                        Text="{Binding Strings[Settings_AppearanceHeading]}" />
+
+                    <Label Style="{StaticResource MutedCaptionStyle}" Text="{Binding Strings[Settings_ThemeLabel]}" />
+                    <FlexLayout Wrap="Wrap">
+                        <Button
+                            Margin="0,0,8,8"
+                            AutomationId="settings-theme-system"
+                            Command="{Binding SelectThemeCommand}"
+                            CommandParameter="System"
+                            Style="{StaticResource SecondaryButtonStyle}"
+                            Text="{Binding Strings[Settings_ThemeSystem]}" />
+                        <Button
+                            Margin="0,0,8,8"
+                            AutomationId="settings-theme-light"
+                            Command="{Binding SelectThemeCommand}"
+                            CommandParameter="Light"
+                            Style="{StaticResource SecondaryButtonStyle}"
+                            Text="{Binding Strings[Settings_ThemeLight]}" />
+                        <Button
+                            Margin="0,0,8,8"
+                            AutomationId="settings-theme-dark"
+                            Command="{Binding SelectThemeCommand}"
+                            CommandParameter="Dark"
+                            Style="{StaticResource SecondaryButtonStyle}"
+                            Text="{Binding Strings[Settings_ThemeDark]}" />
+                    </FlexLayout>
+
+                    <Label Style="{StaticResource MutedCaptionStyle}" Text="{Binding Strings[Settings_LanguageLabel]}" />
+                    <FlexLayout Wrap="Wrap">
+                        <Button
+                            Margin="0,0,8,8"
+                            AutomationId="settings-lang-ptbr"
+                            Command="{Binding SelectLanguageCommand}"
+                            CommandParameter="pt-BR"
+                            Style="{StaticResource SecondaryButtonStyle}"
+                            Text="{Binding Strings[Settings_LanguagePtBr]}" />
+                        <Button
+                            Margin="0,0,8,8"
+                            AutomationId="settings-lang-enus"
+                            Command="{Binding SelectLanguageCommand}"
+                            CommandParameter="en-US"
+                            Style="{StaticResource SecondaryButtonStyle}"
+                            Text="{Binding Strings[Settings_LanguageEnUs]}" />
+                    </FlexLayout>
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Reader Defaults -->
+            <Border Style="{StaticResource CardBorderStyle}">
+                <VerticalStackLayout Spacing="12">
+                    <Label
+                        SemanticProperties.HeadingLevel="Level2"
+                        Style="{StaticResource SectionTitleStyle}"
+                        Text="{Binding Strings[Settings_ReaderHeading]}" />
+
+                    <Label Style="{StaticResource MutedCaptionStyle}" Text="{Binding Strings[Settings_ReadingModeLabel]}" />
+                    <FlexLayout Wrap="Wrap">
+                        <Button
+                            Margin="0,0,8,8"
+                            AutomationId="settings-mode-single"
+                            Clicked="OnSelectReadingModeClicked"
+                            CommandParameter="SinglePage"
+                            Style="{StaticResource SecondaryButtonStyle}"
+                            Text="{Binding Strings[Reader_ModeSinglePage]}" />
+                        <Button
+                            Margin="0,0,8,8"
+                            AutomationId="settings-mode-horizontal"
+                            Clicked="OnSelectReadingModeClicked"
+                            CommandParameter="Horizontal"
+                            Style="{StaticResource SecondaryButtonStyle}"
+                            Text="{Binding Strings[Reader_ModeHorizontal]}" />
+                        <Button
+                            Margin="0,0,8,8"
+                            AutomationId="settings-mode-vertical"
+                            Clicked="OnSelectReadingModeClicked"
+                            CommandParameter="Vertical"
+                            Style="{StaticResource SecondaryButtonStyle}"
+                            Text="{Binding Strings[Reader_ModeVertical]}" />
+                    </FlexLayout>
+
+                    <Label Style="{StaticResource MutedCaptionStyle}" Text="{Binding Strings[Settings_ReadingDirectionLabel]}" />
+                    <FlexLayout Wrap="Wrap">
+                        <Button
+                            Margin="0,0,8,8"
+                            AutomationId="settings-dir-ltr"
+                            Clicked="OnSelectReadingDirectionClicked"
+                            CommandParameter="LeftToRight"
+                            Style="{StaticResource SecondaryButtonStyle}"
+                            Text="{Binding Strings[Reader_DirectionLtr]}" />
+                        <Button
+                            Margin="0,0,8,8"
+                            AutomationId="settings-dir-rtl"
+                            Clicked="OnSelectReadingDirectionClicked"
+                            CommandParameter="RightToLeft"
+                            Style="{StaticResource SecondaryButtonStyle}"
+                            Text="{Binding Strings[Reader_DirectionRtl]}" />
+                    </FlexLayout>
+
+                    <Label Style="{StaticResource MutedCaptionStyle}" Text="{Binding Strings[Settings_FitModeLabel]}" />
+                    <FlexLayout Wrap="Wrap">
+                        <Button
+                            Margin="0,0,8,8"
+                            AutomationId="settings-fit-width"
+                            Clicked="OnSelectFitModeClicked"
+                            CommandParameter="FitWidth"
+                            Style="{StaticResource SecondaryButtonStyle}"
+                            Text="{Binding Strings[Reader_FitWidth]}" />
+                        <Button
+                            Margin="0,0,8,8"
+                            AutomationId="settings-fit-height"
+                            Clicked="OnSelectFitModeClicked"
+                            CommandParameter="FitHeight"
+                            Style="{StaticResource SecondaryButtonStyle}"
+                            Text="{Binding Strings[Reader_FitHeight]}" />
+                        <Button
+                            Margin="0,0,8,8"
+                            AutomationId="settings-fit-original"
+                            Clicked="OnSelectFitModeClicked"
+                            CommandParameter="Original"
+                            Style="{StaticResource SecondaryButtonStyle}"
+                            Text="{Binding Strings[Reader_FitOriginal]}" />
+                    </FlexLayout>
+
+                    <material:CheckBox
+                        AutomationId="settings-hide-controls-checkbox"
+                        IsChecked="{Binding HideControlsOnTap}"
+                        Text="{Binding Strings[Settings_HideControlsOnTapLabel]}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Storage & Cache -->
+            <Border Style="{StaticResource CardBorderStyle}">
+                <VerticalStackLayout Spacing="10">
+                    <Label
+                        SemanticProperties.HeadingLevel="Level2"
+                        Style="{StaticResource SectionTitleStyle}"
+                        Text="{Binding Strings[Settings_StorageHeading]}" />
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <VerticalStackLayout Spacing="2">
+                            <Label Style="{StaticResource MutedCaptionStyle}" Text="{Binding Strings[Settings_CacheUsageLabel]}" />
+                            <Label Style="{StaticResource CardTitleStyle}" Text="{Binding FormattedCacheSize}" />
+                        </VerticalStackLayout>
+                        <Button
+                            Grid.Column="1"
+                            AutomationId="settings-clear-cache-button"
+                            Command="{Binding ClearCacheCommand}"
+                            Style="{StaticResource SecondaryButtonStyle}"
+                            Text="{Binding Strings[Settings_ClearCache]}"
+                            VerticalOptions="Center" />
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Providers -->
+            <Border Style="{StaticResource CardBorderStyle}">
+                <VerticalStackLayout Spacing="6">
+                    <Label
+                        SemanticProperties.HeadingLevel="Level2"
+                        Style="{StaticResource SectionTitleStyle}"
+                        Text="{Binding Strings[Settings_ProvidersHeading]}" />
+                    <Label Style="{StaticResource CardTitleStyle}" Text="{Binding Strings[Settings_GoogleDriveStatusLabel]}" />
+                    <Label Style="{StaticResource MutedCaptionStyle}" Text="{Binding GoogleDriveStatusMessage}" />
+                </VerticalStackLayout>
+            </Border>
+        </VerticalStackLayout>
+    </ScrollView>
+</uranium:UraniumContentPage>

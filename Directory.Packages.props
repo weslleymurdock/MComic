@@ -10,6 +10,9 @@
     <PackageVersion Include="Microsoft.Extensions.Logging.Debug" Version="11.0.1" />
     <PackageVersion Include="Microsoft.Maui.Controls" Version="11.0.20" />
     <PackageVersion Include="NSubstitute" Version="6.2.0" />
+    <PackageVersion Include="UraniumUI" Version="3.0.0" />
+    <PackageVersion Include="UraniumUI.Icons.MaterialSymbols" Version="3.0.0" />
+    <PackageVersion Include="UraniumUI.Material" Version="3.0.0" />
     <PackageVersion Include="xunit.v3" Version="4.0.4" />
   </ItemGroup>
 </Project>

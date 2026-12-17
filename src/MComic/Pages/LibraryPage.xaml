@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<uranium:UraniumContentPage
+    x:Class="MComic.Pages.LibraryPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:models="clr-namespace:MComic.Models"
+    xmlns:uranium="http://schemas.enisn-projects.io/dotnet/maui/uraniumui"
+    xmlns:vm="clr-namespace:MComic.ViewModels"
+    x:DataType="vm:LibraryViewModel"
+    Title="{Binding Strings[Library_Title]}">
+
+    <Grid RowDefinitions="Auto,Auto,*" Padding="{StaticResource PagePadding}" RowSpacing="12" SafeAreaEdges="Container">
+        <!-- Search & Filter Controls -->
+        <VerticalStackLayout Spacing="10">
+            <SearchBar
+                AutomationId="library-search-bar"
+                Placeholder="{Binding Strings[Library_SearchPlaceholder]}"
+                Text="{Binding SearchQuery}" />
+
+            <FlexLayout Wrap="Wrap" JustifyContent="SpaceBetween" AlignItems="Center">
+                <HorizontalStackLayout Spacing="8" Margin="0,0,8,6">
+                    <Button
+                        AutomationId="library-filter-all"
+                        Command="{Binding SetFilterCommand}"
+                        CommandParameter="All"
+                        Style="{StaticResource SecondaryButtonStyle}"
+                        Text="{Binding Strings[Library_FilterAll]}" />
+                    <Button
+                        AutomationId="library-filter-favorites"
+                        Command="{Binding SetFilterCommand}"
+                        CommandParameter="Favorites"
+                        Style="{StaticResource SecondaryButtonStyle}"
+                        Text="{Binding Strings[Library_FilterFavorites]}" />
+                    <Button
+                        AutomationId="library-filter-downloaded"
+                        Command="{Binding SetFilterCommand}"
+                        CommandParameter="Downloaded"
+                        Style="{StaticResource SecondaryButtonStyle}"
+                        Text="{Binding Strings[Library_FilterDownloaded]}" />
+                </HorizontalStackLayout>
+
+                <HorizontalStackLayout Spacing="8" Margin="0,0,0,6">
+                    <Button
+                        AutomationId="library-sort-title"
+                        Command="{Binding SetSortCommand}"
+                        CommandParameter="Title"
+                        Style="{StaticResource SecondaryButtonStyle}"
+                        Text="{Binding Strings[Library_SortTitle]}" />
+                    <Button
+                        AutomationId="library-sort-added"
+                        Command="{Binding SetSortCommand}"
+                        CommandParameter="RecentlyAdded"
+                        Style="{StaticResource SecondaryButtonStyle}"
+                        Text="{Binding Strings[Library_SortRecentlyAdded]}" />
+                    <Button
+                        AutomationId="library-sort-read"
+                        Command="{Binding SetSortCommand}"
+                        CommandParameter="RecentlyRead"
+                        Style="{StaticResource SecondaryButtonStyle}"
+                        Text="{Binding Strings[Library_SortRecentlyRead]}" />
+                    <Button
+                        AutomationId="library-layout-toggle"
+                        Command="{Binding ToggleLayoutCommand}"
+                        SemanticProperties.Description="{Binding Strings[Library_ToggleLayoutAccessibility]}"
+                        Style="{StaticResource SecondaryButtonStyle}"
+                        Text="{Binding Strings[Library_LayoutGrid]}" />
+                </HorizontalStackLayout>
+            </FlexLayout>
+        </VerticalStackLayout>
+
+        <!-- Loading & Error -->
+        <VerticalStackLayout Grid.Row="1" Spacing="8">
+            <ActivityIndicator
+                AutomationId="library-loading"
+                IsRunning="{Binding IsBusy}"
+                IsVisible="{Binding IsBusy}" />
+            <Border
+                AutomationId="library-error"
+                IsVisible="{Binding HasError}"
+                Style="{StaticResource ErrorBannerStyle}">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <Label Style="{StaticResource ErrorTextStyle}" Text="{Binding ErrorMessage}" VerticalOptions="Center" />
+                    <Button
+                        Grid.Column="1"
+                        Command="{Binding LoadCommand}"
+                        Style="{StaticResource SecondaryButtonStyle}"
+                        Text="{Binding Strings[Common_Retry]}" />
+                </Grid>
+            </Border>
+        </VerticalStackLayout>
+
+        <!-- Comics CollectionView (directly scrolling, never nested in ScrollView) -->
+        <RefreshView Grid.Row="2" Command="{Binding LoadCommand}" IsRefreshing="{Binding IsBusy}">
+            <CollectionView
+                AutomationId="library-comics-list"
+                ItemsSource="{Binding FilteredComics}">
+                <CollectionView.ItemsLayout>
+                    <GridItemsLayout
+                        HorizontalItemSpacing="12"
+                        Orientation="Vertical"
+                        Span="{Binding GridSpan}"
+                        VerticalItemSpacing="12" />
+                </CollectionView.ItemsLayout>
+                <CollectionView.EmptyView>
+                    <VerticalStackLayout
+                        AutomationId="library-empty"
+                        Padding="24"
+                        Spacing="8"
+                        HorizontalOptions="Center"
+                        VerticalOptions="Center">
+                        <Label
+                            HorizontalTextAlignment="Center"
+                            SemanticProperties.HeadingLevel="Level2"
+                            Style="{StaticResource SectionTitleStyle}"
+                            Text="{Binding Strings[Library_EmptyTitle]}" />
+                        <Label
+                            HorizontalTextAlignment="Center"
+                            Style="{StaticResource MutedCaptionStyle}"
+                            Text="{Binding Strings[Library_EmptyMessage]}" />
+                    </VerticalStackLayout>
+                </CollectionView.EmptyView>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="models:ComicCardItem">
+                        <Border Style="{StaticResource CardBorderStyle}">
+                            <Grid RowDefinitions="130,Auto,Auto,Auto,Auto" RowSpacing="6">
+                                <Border
+                                    BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceVariant}, Dark={StaticResource SurfaceVariantDark}}"
+                                    StrokeThickness="0"
+                                    StrokeShape="RoundRectangle 8">
+                                    <Image
+                                        Aspect="AspectFill"
+                                        AutomationProperties.IsInAccessibleTree="False"
+                                        Source="{Binding CoverBytes, Converter={StaticResource BytesToImageSourceConverter}}" />
+                                </Border>
+                                <Label Grid.Row="1" Style="{StaticResource CardTitleStyle}" Text="{Binding Title}" />
+                                <HorizontalStackLayout Grid.Row="2" Spacing="8">
+                                    <Label Style="{StaticResource MutedCaptionStyle}" Text="{Binding FormatLabel}" />
+                                    <Label
+                                        IsVisible="{Binding IsAvailableOffline}"
+                                        Style="{StaticResource MutedCaptionStyle}"
+                                        Text="{Binding Source={RelativeSource AncestorType={x:Type vm:LibraryViewModel}}, Path=Strings[Common_Downloaded]}" />
+                                </HorizontalStackLayout>
+                                <ProgressBar Grid.Row="3" Progress="{Binding NormalizedProgress}" />
+                                <Grid Grid.Row="4" ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                                    <Button
+                                        Command="{Binding Source={RelativeSource AncestorType={x:Type vm:LibraryViewModel}}, Path=OpenReaderCommand}"
+                                        CommandParameter="{Binding .}"
+                                        FontSize="12"
+                                        Padding="8,6"
+                                        Text="{Binding Source={RelativeSource AncestorType={x:Type vm:LibraryViewModel}}, Path=Strings[Common_Read]}" />
+                                    <Button
+                                        Grid.Column="1"
+                                        Command="{Binding Source={RelativeSource AncestorType={x:Type vm:LibraryViewModel}}, Path=ToggleFavoriteCommand}"
+                                        CommandParameter="{Binding .}"
+                                        FontSize="12"
+                                        Padding="10,6"
+                                        SemanticProperties.Description="{Binding Source={RelativeSource AncestorType={x:Type vm:LibraryViewModel}}, Path=Strings[Common_Favorite]}"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        Text="★" />
+                                </Grid>
+                            </Grid>
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer
+                                    Command="{Binding Source={RelativeSource AncestorType={x:Type vm:LibraryViewModel}}, Path=OpenDetailsCommand}"
+                                    CommandParameter="{Binding .}" />
+                            </Border.GestureRecognizers>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </RefreshView>
+    </Grid>
+</uranium:UraniumContentPage>

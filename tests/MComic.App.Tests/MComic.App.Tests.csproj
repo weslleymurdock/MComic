@@ -1,0 +1,46 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <OutputType>Exe</OutputType>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <WarningsAsErrors>CS1591;CS1570;CS1571;CS1572;CS1573;CS1574;CS1587</WarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\MComic.Application\MComic.Application.csproj" />
+    <ProjectReference Include="..\..\src\MComic.Domain\MComic.Domain.csproj" />
+    <ProjectReference Include="..\..\src\MComic.Infrastructure\MComic.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\MComic.Reader\MComic.Reader.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Compile platform-independent presentation code directly for fast, deterministic net11.0 unit testing -->
+    <Compile Include="..\..\src\MComic\Mvvm\**\*.cs" Link="Presentation\Mvvm\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\..\src\MComic\Models\**\*.cs" Link="Presentation\Models\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\..\src\MComic\Services\Covers\**\*.cs" Link="Presentation\Services\Covers\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\..\src\MComic\Services\Downloads\**\*.cs" Link="Presentation\Services\Downloads\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\..\src\MComic\Services\Interaction\**\*.cs" Link="Presentation\Services\Interaction\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\..\src\MComic\Services\Localization\**\*.cs" Link="Presentation\Services\Localization\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\..\src\MComic\Services\Navigation\**\*.cs" Link="Presentation\Services\Navigation\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\..\src\MComic\Services\Providers\**\*.cs" Link="Presentation\Services\Providers\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\..\src\MComic\Services\Settings\**\*.cs" Link="Presentation\Services\Settings\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\..\src\MComic\ViewModels\**\*.cs" Link="Presentation\ViewModels\%(RecursiveDir)%(Filename)%(Extension)" />
+
+    <EmbeddedResource Include="..\..\src\MComic\Resources\Localization\AppStrings.resx"
+                      LogicalName="MComic.Resources.Localization.AppStrings.resources" />
+    <EmbeddedResource Include="..\..\src\MComic\Resources\Localization\AppStrings.en-US.resx"
+                      LogicalName="MComic.Resources.Localization.AppStrings.en-US.resources" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <PackageReference Include="NSubstitute" />
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+
+</Project>

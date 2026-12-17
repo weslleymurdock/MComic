@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<uranium:UraniumContentPage
+    x:Class="MComic.Pages.ComicDetailsPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:uranium="http://schemas.enisn-projects.io/dotnet/maui/uraniumui"
+    xmlns:vm="clr-namespace:MComic.ViewModels"
+    x:DataType="vm:ComicDetailsViewModel"
+    Title="{Binding Strings[Details_Title]}">
+
+    <ScrollView SafeAreaEdges="Container">
+        <VerticalStackLayout Padding="{StaticResource PagePadding}" Spacing="16">
+            <ActivityIndicator
+                AutomationId="details-loading"
+                IsRunning="{Binding IsBusy}"
+                IsVisible="{Binding IsBusy}" />
+
+            <Border
+                AutomationId="details-error"
+                IsVisible="{Binding HasError}"
+                Style="{StaticResource ErrorBannerStyle}">
+                <Label Style="{StaticResource ErrorTextStyle}" Text="{Binding ErrorMessage}" />
+            </Border>
+
+            <!-- Hero Header -->
+            <Border IsVisible="{Binding HasComic}" Style="{StaticResource CardBorderStyle}">
+                <Grid ColumnDefinitions="120,*" ColumnSpacing="16">
+                    <Border
+                        HeightRequest="176"
+                        WidthRequest="120"
+                        BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceVariant}, Dark={StaticResource SurfaceVariantDark}}"
+                        StrokeThickness="0"
+                        StrokeShape="RoundRectangle 10">
+                        <Image
+                            Aspect="AspectFill"
+                            AutomationProperties.IsInAccessibleTree="False"
+                            Source="{Binding CoverBytes, Converter={StaticResource BytesToImageSourceConverter}}" />
+                    </Border>
+
+                    <VerticalStackLayout Grid.Column="1" Spacing="8" VerticalOptions="Center">
+                        <Label
+                            SemanticProperties.HeadingLevel="Level1"
+                            Style="{StaticResource PageTitleStyle}"
+                            Text="{Binding Title}" />
+                        <HorizontalStackLayout Spacing="8">
+                            <Border Style="{StaticResource ChipBorderStyle}">
+                                <Label Style="{StaticResource MutedCaptionStyle}" Text="{Binding FormatLabel}" />
+                            </Border>
+                            <Border Style="{StaticResource ChipBorderStyle}">
+                                <Label Style="{StaticResource MutedCaptionStyle}" Text="{Binding OfflineStatusLabel}" />
+                            </Border>
+                        </HorizontalStackLayout>
+                        <Label Style="{StaticResource MutedCaptionStyle}" Text="{Binding ProgressSummaryLabel}" />
+                        <ProgressBar Progress="{Binding NormalizedReadingProgress}" />
+                    </VerticalStackLayout>
+                </Grid>
+            </Border>
+
+            <!-- Action Buttons -->
+            <VerticalStackLayout IsVisible="{Binding HasComic}" Spacing="10">
+                <Button
+                    AutomationId="details-read-button"
+                    Command="{Binding ReadCommand}"
+                    Text="{Binding ReadButtonLabel}" />
+
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                    <Button
+                        AutomationId="details-favorite-button"
+                        Command="{Binding ToggleFavoriteCommand}"
+                        Style="{StaticResource SecondaryButtonStyle}"
+                        Text="{Binding FavoriteButtonLabel}" />
+
+                    <Button
+                        Grid.Column="1"
+                        AutomationId="details-download-button"
+                        Command="{Binding DownloadCommand}"
+                        IsVisible="{Binding CanDownload}"
+                        Style="{StaticResource SecondaryButtonStyle}"
+                        Text="{Binding Strings[Common_Download]}" />
+
+                    <Button
+                        Grid.Column="1"
+                        AutomationId="details-remove-download-button"
+                        Command="{Binding RemoveDownloadCommand}"
+                        IsVisible="{Binding CanRemoveDownload}"
+                        Style="{StaticResource DestructiveButtonStyle}"
+                        Text="{Binding Strings[Details_RemoveDownload]}" />
+                </Grid>
+
+                <!-- Active Download Progress -->
+                <Border IsVisible="{Binding IsDownloading}" Style="{StaticResource CardBorderStyle}">
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="{Binding DownloadProgressLabel}" />
+                        <ProgressBar Progress="{Binding NormalizedDownloadProgress}" />
+                        <Button
+                            AutomationId="details-cancel-download-button"
+                            Command="{Binding CancelDownloadCommand}"
+                            Style="{StaticResource SecondaryButtonStyle}"
+                            Text="{Binding Strings[Details_CancelDownload]}" />
+                    </VerticalStackLayout>
+                </Border>
+            </VerticalStackLayout>
+
+            <!-- Description -->
+            <Border IsVisible="{Binding HasComic}" Style="{StaticResource CardBorderStyle}">
+                <VerticalStackLayout Spacing="6">
+                    <Label
+                        SemanticProperties.HeadingLevel="Level2"
+                        Style="{StaticResource SectionTitleStyle}"
+                        Text="{Binding Strings[Details_DescriptionHeading]}" />
+                    <Label Text="{Binding Description}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Metadata Grid -->
+            <Border IsVisible="{Binding HasComic}" Style="{StaticResource CardBorderStyle}">
+                <VerticalStackLayout Spacing="8">
+                    <Label
+                        SemanticProperties.HeadingLevel="Level2"
+                        Style="{StaticResource SectionTitleStyle}"
+                        Text="{Binding Strings[Details_MetadataHeading]}" />
+
+                    <Grid ColumnDefinitions="120,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="6" ColumnSpacing="10">
+                        <Label Grid.Row="0" Style="{StaticResource MutedCaptionStyle}" Text="{Binding Strings[Details_SeriesLabel]}" />
+                        <Label Grid.Row="0" Grid.Column="1" Text="{Binding SeriesLabel}" />
+
+                        <Label Grid.Row="1" Style="{StaticResource MutedCaptionStyle}" Text="{Binding Strings[Details_IssueLabel]}" />
+                        <Label Grid.Row="1" Grid.Column="1" Text="{Binding IssueLabel}" />
+
+                        <Label Grid.Row="2" Style="{StaticResource MutedCaptionStyle}" Text="{Binding Strings[Details_WritersLabel]}" />
+                        <Label Grid.Row="2" Grid.Column="1" Text="{Binding WritersLabel}" />
+
+                        <Label Grid.Row="3" Style="{StaticResource MutedCaptionStyle}" Text="{Binding Strings[Details_ArtistsLabel]}" />
+                        <Label Grid.Row="3" Grid.Column="1" Text="{Binding ArtistsLabel}" />
+
+                        <Label Grid.Row="4" Style="{StaticResource MutedCaptionStyle}" Text="{Binding Strings[Details_PublisherLabel]}" />
+                        <Label Grid.Row="4" Grid.Column="1" Text="{Binding PublisherLabel}" />
+
+                        <Label Grid.Row="5" Style="{StaticResource MutedCaptionStyle}" Text="{Binding Strings[Details_GenresLabel]}" />
+                        <Label Grid.Row="5" Grid.Column="1" Text="{Binding GenresLabel}" />
+
+                        <Label Grid.Row="6" Style="{StaticResource MutedCaptionStyle}" Text="{Binding Strings[Details_TagsLabel]}" />
+                        <Label Grid.Row="6" Grid.Column="1" Text="{Binding TagsLabel}" />
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+        </VerticalStackLayout>
+    </ScrollView>
+</uranium:UraniumContentPage>

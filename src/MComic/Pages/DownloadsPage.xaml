@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<uranium:UraniumContentPage
+    x:Class="MComic.Pages.DownloadsPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:models="clr-namespace:MComic.Models"
+    xmlns:uranium="http://schemas.enisn-projects.io/dotnet/maui/uraniumui"
+    xmlns:vm="clr-namespace:MComic.ViewModels"
+    x:DataType="vm:DownloadsViewModel"
+    Title="{Binding Strings[Downloads_Title]}">
+
+    <Grid RowDefinitions="Auto,*" Padding="{StaticResource PagePadding}" RowSpacing="12" SafeAreaEdges="Container">
+        <!-- Loading & Error -->
+        <VerticalStackLayout Spacing="8">
+            <ActivityIndicator
+                AutomationId="downloads-loading"
+                IsRunning="{Binding IsBusy}"
+                IsVisible="{Binding IsBusy}" />
+            <Border
+                AutomationId="downloads-error"
+                IsVisible="{Binding HasError}"
+                Style="{StaticResource ErrorBannerStyle}">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <Label Style="{StaticResource ErrorTextStyle}" Text="{Binding ErrorMessage}" VerticalOptions="Center" />
+                    <Button
+                        Grid.Column="1"
+                        Command="{Binding LoadCommand}"
+                        Style="{StaticResource SecondaryButtonStyle}"
+                        Text="{Binding Strings[Common_Retry]}" />
+                </Grid>
+            </Border>
+        </VerticalStackLayout>
+
+        <!-- Empty State -->
+        <VerticalStackLayout
+            Grid.Row="1"
+            AutomationId="downloads-empty"
+            IsVisible="{Binding IsEmpty}"
+            Padding="24"
+            Spacing="8"
+            HorizontalOptions="Center"
+            VerticalOptions="Center">
+            <Label
+                HorizontalTextAlignment="Center"
+                SemanticProperties.HeadingLevel="Level2"
+                Style="{StaticResource SectionTitleStyle}"
+                Text="{Binding Strings[Downloads_EmptyTitle]}" />
+            <Label
+                HorizontalTextAlignment="Center"
+                Style="{StaticResource MutedCaptionStyle}"
+                Text="{Binding Strings[Downloads_EmptyMessage]}" />
+        </VerticalStackLayout>
+
+        <!-- Downloads Sections -->
+        <RefreshView
+            Grid.Row="1"
+            Command="{Binding LoadCommand}"
+            IsRefreshing="{Binding IsBusy}"
+            IsVisible="{Binding IsEmpty, Converter={StaticResource InvertedBoolConverter}}">
+            <Grid RowDefinitions="Auto,Auto,*">
+                <!-- Active Downloads -->
+                <VerticalStackLayout IsVisible="{Binding HasActiveDownloads}" Spacing="8" Margin="0,0,0,12">
+                    <Label
+                        SemanticProperties.HeadingLevel="Level2"
+                        Style="{StaticResource SectionTitleStyle}"
+                        Text="{Binding Strings[Downloads_ActiveHeading]}" />
+                    <CollectionView
+                        AutomationId="downloads-active-list"
+                        ItemsSource="{Binding ActiveDownloads}">
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate x:DataType="models:DownloadEntryItem">
+                                <Border Margin="0,0,0,8" Style="{StaticResource CardBorderStyle}">
+                                    <VerticalStackLayout Spacing="6">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                            <Label Style="{StaticResource CardTitleStyle}" Text="{Binding Title}" VerticalOptions="Center" />
+                                            <Button
+                                                Grid.Column="1"
+                                                Command="{Binding Source={RelativeSource AncestorType={x:Type vm:DownloadsViewModel}}, Path=CancelDownloadCommand}"
+                                                CommandParameter="{Binding .}"
+                                                Style="{StaticResource SecondaryButtonStyle}"
+                                                Text="{Binding Source={RelativeSource AncestorType={x:Type vm:DownloadsViewModel}}, Path=Strings[Common_Cancel]}" />
+                                        </Grid>
+                                        <ProgressBar Progress="{Binding NormalizedProgress}" />
+                                    </VerticalStackLayout>
+                                </Border>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+                </VerticalStackLayout>
+
+                <!-- Failed Downloads -->
+                <VerticalStackLayout Grid.Row="1" IsVisible="{Binding HasFailedDownloads}" Spacing="8" Margin="0,0,0,12">
+                    <Label
+                        SemanticProperties.HeadingLevel="Level2"
+                        Style="{StaticResource SectionTitleStyle}"
+                        Text="{Binding Strings[Downloads_FailedHeading]}" />
+                    <CollectionView
+                        AutomationId="downloads-failed-list"
+                        ItemsSource="{Binding FailedDownloads}">
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate x:DataType="models:DownloadEntryItem">
+                                <Border Margin="0,0,0,8" Style="{StaticResource ErrorBannerStyle}">
+                                    <VerticalStackLayout Spacing="6">
+                                        <Label Style="{StaticResource CardTitleStyle}" Text="{Binding Title}" />
+                                        <Label Style="{StaticResource ErrorTextStyle}" Text="{Binding ErrorMessage}" />
+                                        <HorizontalStackLayout Spacing="8">
+                                            <Button
+                                                Command="{Binding Source={RelativeSource AncestorType={x:Type vm:DownloadsViewModel}}, Path=RetryDownloadCommand}"
+                                                CommandParameter="{Binding .}"
+                                                Text="{Binding Source={RelativeSource AncestorType={x:Type vm:DownloadsViewModel}}, Path=Strings[Common_Retry]}" />
+                                            <Button
+                                                Command="{Binding Source={RelativeSource AncestorType={x:Type vm:DownloadsViewModel}}, Path=DismissFailedCommand}"
+                                                CommandParameter="{Binding .}"
+                                                Style="{StaticResource SecondaryButtonStyle}"
+                                                Text="{Binding Source={RelativeSource AncestorType={x:Type vm:DownloadsViewModel}}, Path=Strings[Common_Dismiss]}" />
+                                        </HorizontalStackLayout>
+                                    </VerticalStackLayout>
+                                </Border>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+                </VerticalStackLayout>
+
+                <!-- Completed Offline Downloads -->
+                <Grid Grid.Row="2" RowDefinitions="Auto,*" IsVisible="{Binding HasDownloadedComics}">
+                    <Label
+                        Margin="0,0,0,8"
+                        SemanticProperties.HeadingLevel="Level2"
+                        Style="{StaticResource SectionTitleStyle}"
+                        Text="{Binding Strings[Downloads_CompletedHeading]}" />
+                    <CollectionView
+                        Grid.Row="1"
+                        AutomationId="downloads-completed-list"
+                        ItemsSource="{Binding DownloadedComics}">
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate x:DataType="models:DownloadEntryItem">
+                                <Border Margin="0,0,0,10" Style="{StaticResource CardBorderStyle}">
+                                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                                        <VerticalStackLayout VerticalOptions="Center" Spacing="2">
+                                            <Label Style="{StaticResource CardTitleStyle}" Text="{Binding Title}" />
+                                            <Label
+                                                Style="{StaticResource MutedCaptionStyle}"
+                                                Text="{Binding Source={RelativeSource AncestorType={x:Type vm:DownloadsViewModel}}, Path=Strings[Common_OfflineAvailable]}" />
+                                        </VerticalStackLayout>
+                                        <Button
+                                            Grid.Column="1"
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type vm:DownloadsViewModel}}, Path=OpenDownloadedComicCommand}"
+                                            CommandParameter="{Binding .}"
+                                            Text="{Binding Source={RelativeSource AncestorType={x:Type vm:DownloadsViewModel}}, Path=Strings[Common_Read]}"
+                                            VerticalOptions="Center" />
+                                        <Button
+                                            Grid.Column="2"
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type vm:DownloadsViewModel}}, Path=RemoveDownloadCommand}"
+                                            CommandParameter="{Binding .}"
+                                            Style="{StaticResource DestructiveButtonStyle}"
+                                            Text="{Binding Source={RelativeSource AncestorType={x:Type vm:DownloadsViewModel}}, Path=Strings[Common_Remove]}"
+                                            VerticalOptions="Center" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+                </Grid>
+            </Grid>
+        </RefreshView>
+    </Grid>
+</uranium:UraniumContentPage>

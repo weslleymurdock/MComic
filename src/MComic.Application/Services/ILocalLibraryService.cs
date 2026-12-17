@@ -29,4 +29,12 @@ public interface ILocalLibraryService
     /// <param name="cancellationToken">The token used to cancel the operation.</param>
     /// <returns><see langword="true"/> if the comic content is stored locally; otherwise, <see langword="false"/>.</returns>
     Task<bool> IsAvailableOfflineAsync(string comicId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Removes the locally stored offline content for the specified comic book if it exists.
+    /// </summary>
+    /// <param name="comicId">The unique comic book identifier.</param>
+    /// <param name="cancellationToken">The token used to cancel the operation.</param>
+    /// <returns>A task representing the asynchronous removal operation.</returns>
+    Task RemoveLocalComicContentAsync(string comicId, CancellationToken cancellationToken);
 }

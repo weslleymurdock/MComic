@@ -1,0 +1,262 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<uranium:UraniumContentPage
+    x:Class="MComic.Pages.HomePage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:models="clr-namespace:MComic.Models"
+    xmlns:uranium="http://schemas.enisn-projects.io/dotnet/maui/uraniumui"
+    xmlns:vm="clr-namespace:MComic.ViewModels"
+    x:DataType="vm:HomeViewModel"
+    Title="{Binding Strings[Home_Title]}">
+
+    <Grid RowDefinitions="Auto,*" SafeAreaEdges="Container">
+        <!-- Loading & Error Header -->
+        <VerticalStackLayout Padding="{StaticResource PagePadding}" Spacing="8">
+            <ActivityIndicator
+                AutomationId="home-loading"
+                IsRunning="{Binding IsBusy}"
+                IsVisible="{Binding IsBusy}" />
+
+            <Border
+                AutomationId="home-error"
+                IsVisible="{Binding HasError}"
+                Style="{StaticResource ErrorBannerStyle}">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <Label
+                        Style="{StaticResource ErrorTextStyle}"
+                        Text="{Binding ErrorMessage}"
+                        VerticalOptions="Center" />
+                    <Button
+                        Grid.Column="1"
+                        AutomationId="home-retry-button"
+                        Command="{Binding LoadCommand}"
+                        Style="{StaticResource SecondaryButtonStyle}"
+                        Text="{Binding Strings[Common_Retry]}" />
+                </Grid>
+            </Border>
+        </VerticalStackLayout>
+
+        <!-- Empty State -->
+        <VerticalStackLayout
+            Grid.Row="1"
+            AutomationId="home-empty"
+            IsVisible="{Binding IsEmpty}"
+            Padding="32"
+            Spacing="12"
+            HorizontalOptions="Center"
+            VerticalOptions="Center">
+            <Label
+                HorizontalTextAlignment="Center"
+                SemanticProperties.HeadingLevel="Level2"
+                Style="{StaticResource SectionTitleStyle}"
+                Text="{Binding Strings[Home_EmptyTitle]}" />
+            <Label
+                HorizontalTextAlignment="Center"
+                Style="{StaticResource MutedCaptionStyle}"
+                Text="{Binding Strings[Home_EmptyMessage]}" />
+            <Button
+                AutomationId="home-go-discover-button"
+                Command="{Binding GoToDiscoverCommand}"
+                HorizontalOptions="Center"
+                Text="{Binding Strings[Home_GoToDiscover]}" />
+        </VerticalStackLayout>
+
+        <!-- Populated Shelves -->
+        <RefreshView
+            Grid.Row="1"
+            Command="{Binding LoadCommand}"
+            IsRefreshing="{Binding IsBusy}"
+            IsVisible="{Binding IsEmpty, Converter={StaticResource InvertedBoolConverter}}">
+            <ScrollView>
+                <VerticalStackLayout Padding="{StaticResource PagePadding}" Spacing="20">
+                    <!-- Continue Reading -->
+                    <VerticalStackLayout IsVisible="{Binding HasContinueReading}" Spacing="10">
+                        <Label
+                            SemanticProperties.HeadingLevel="Level2"
+                            Style="{StaticResource SectionTitleStyle}"
+                            Text="{Binding Strings[Home_Section_ContinueReading]}" />
+                        <CollectionView
+                            AutomationId="home-continue-reading-list"
+                            HeightRequest="250"
+                            ItemsSource="{Binding ContinueReading}"
+                            ItemsLayout="HorizontalList">
+                            <CollectionView.ItemTemplate>
+                                <DataTemplate x:DataType="models:ComicCardItem">
+                                    <Border Margin="0,0,12,0" WidthRequest="164" Style="{StaticResource CardBorderStyle}">
+                                        <Grid RowDefinitions="120,Auto,Auto,Auto" RowSpacing="6">
+                                            <Border
+                                                BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceVariant}, Dark={StaticResource SurfaceVariantDark}}"
+                                                StrokeThickness="0"
+                                                StrokeShape="RoundRectangle 8">
+                                                <Image
+                                                    Aspect="AspectFill"
+                                                    AutomationProperties.IsInAccessibleTree="False"
+                                                    Source="{Binding CoverBytes, Converter={StaticResource BytesToImageSourceConverter}}" />
+                                            </Border>
+                                            <Label Grid.Row="1" Style="{StaticResource CardTitleStyle}" Text="{Binding Title}" />
+                                            <ProgressBar Grid.Row="2" Progress="{Binding NormalizedProgress}" />
+                                            <Button
+                                                Grid.Row="3"
+                                                Command="{Binding Source={RelativeSource AncestorType={x:Type vm:HomeViewModel}}, Path=ResumeReadingCommand}"
+                                                CommandParameter="{Binding .}"
+                                                FontSize="12"
+                                                Padding="8,6"
+                                                Text="{Binding Source={RelativeSource AncestorType={x:Type vm:HomeViewModel}}, Path=Strings[Common_ContinueReading]}" />
+                                        </Grid>
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer
+                                                Command="{Binding Source={RelativeSource AncestorType={x:Type vm:HomeViewModel}}, Path=OpenDetailsCommand}"
+                                                CommandParameter="{Binding .}" />
+                                        </Border.GestureRecognizers>
+                                    </Border>
+                                </DataTemplate>
+                            </CollectionView.ItemTemplate>
+                        </CollectionView>
+                    </VerticalStackLayout>
+
+                    <!-- Recently Added -->
+                    <VerticalStackLayout IsVisible="{Binding HasRecentlyAdded}" Spacing="10">
+                        <Label
+                            SemanticProperties.HeadingLevel="Level2"
+                            Style="{StaticResource SectionTitleStyle}"
+                            Text="{Binding Strings[Home_Section_RecentlyAdded]}" />
+                        <CollectionView
+                            AutomationId="home-recently-added-list"
+                            HeightRequest="210"
+                            ItemsSource="{Binding RecentlyAdded}"
+                            ItemsLayout="HorizontalList">
+                            <CollectionView.ItemTemplate>
+                                <DataTemplate x:DataType="models:ComicCardItem">
+                                    <Border Margin="0,0,12,0" WidthRequest="148" Style="{StaticResource CardBorderStyle}">
+                                        <Grid RowDefinitions="115,Auto,Auto" RowSpacing="6">
+                                            <Border
+                                                BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceVariant}, Dark={StaticResource SurfaceVariantDark}}"
+                                                StrokeThickness="0"
+                                                StrokeShape="RoundRectangle 8">
+                                                <Image
+                                                    Aspect="AspectFill"
+                                                    AutomationProperties.IsInAccessibleTree="False"
+                                                    Source="{Binding CoverBytes, Converter={StaticResource BytesToImageSourceConverter}}" />
+                                            </Border>
+                                            <Label Grid.Row="1" Style="{StaticResource CardTitleStyle}" Text="{Binding Title}" />
+                                            <Label Grid.Row="2" Style="{StaticResource MutedCaptionStyle}" Text="{Binding FormatLabel}" />
+                                        </Grid>
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer
+                                                Command="{Binding Source={RelativeSource AncestorType={x:Type vm:HomeViewModel}}, Path=OpenDetailsCommand}"
+                                                CommandParameter="{Binding .}" />
+                                        </Border.GestureRecognizers>
+                                    </Border>
+                                </DataTemplate>
+                            </CollectionView.ItemTemplate>
+                        </CollectionView>
+                    </VerticalStackLayout>
+
+                    <!-- Recent Comics -->
+                    <VerticalStackLayout IsVisible="{Binding HasRecentComics}" Spacing="10">
+                        <Label
+                            SemanticProperties.HeadingLevel="Level2"
+                            Style="{StaticResource SectionTitleStyle}"
+                            Text="{Binding Strings[Home_Section_RecentComics]}" />
+                        <CollectionView
+                            AutomationId="home-recent-comics-list"
+                            HeightRequest="210"
+                            ItemsSource="{Binding RecentComics}"
+                            ItemsLayout="HorizontalList">
+                            <CollectionView.ItemTemplate>
+                                <DataTemplate x:DataType="models:ComicCardItem">
+                                    <Border Margin="0,0,12,0" WidthRequest="148" Style="{StaticResource CardBorderStyle}">
+                                        <Grid RowDefinitions="115,Auto,Auto" RowSpacing="6">
+                                            <Border
+                                                BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceVariant}, Dark={StaticResource SurfaceVariantDark}}"
+                                                StrokeThickness="0"
+                                                StrokeShape="RoundRectangle 8">
+                                                <Image
+                                                    Aspect="AspectFill"
+                                                    AutomationProperties.IsInAccessibleTree="False"
+                                                    Source="{Binding CoverBytes, Converter={StaticResource BytesToImageSourceConverter}}" />
+                                            </Border>
+                                            <Label Grid.Row="1" Style="{StaticResource CardTitleStyle}" Text="{Binding Title}" />
+                                            <ProgressBar Grid.Row="2" Progress="{Binding NormalizedProgress}" />
+                                        </Grid>
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer
+                                                Command="{Binding Source={RelativeSource AncestorType={x:Type vm:HomeViewModel}}, Path=OpenDetailsCommand}"
+                                                CommandParameter="{Binding .}" />
+                                        </Border.GestureRecognizers>
+                                    </Border>
+                                </DataTemplate>
+                            </CollectionView.ItemTemplate>
+                        </CollectionView>
+                    </VerticalStackLayout>
+
+                    <!-- Favorites -->
+                    <VerticalStackLayout IsVisible="{Binding HasFavorites}" Spacing="10">
+                        <Label
+                            SemanticProperties.HeadingLevel="Level2"
+                            Style="{StaticResource SectionTitleStyle}"
+                            Text="{Binding Strings[Home_Section_Favorites]}" />
+                        <CollectionView
+                            AutomationId="home-favorites-list"
+                            HeightRequest="210"
+                            ItemsSource="{Binding Favorites}"
+                            ItemsLayout="HorizontalList">
+                            <CollectionView.ItemTemplate>
+                                <DataTemplate x:DataType="models:ComicCardItem">
+                                    <Border Margin="0,0,12,0" WidthRequest="148" Style="{StaticResource CardBorderStyle}">
+                                        <Grid RowDefinitions="115,Auto,Auto" RowSpacing="6">
+                                            <Border
+                                                BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceVariant}, Dark={StaticResource SurfaceVariantDark}}"
+                                                StrokeThickness="0"
+                                                StrokeShape="RoundRectangle 8">
+                                                <Image
+                                                    Aspect="AspectFill"
+                                                    AutomationProperties.IsInAccessibleTree="False"
+                                                    Source="{Binding CoverBytes, Converter={StaticResource BytesToImageSourceConverter}}" />
+                                            </Border>
+                                            <Label Grid.Row="1" Style="{StaticResource CardTitleStyle}" Text="{Binding Title}" />
+                                            <Label Grid.Row="2" Style="{StaticResource MutedCaptionStyle}" Text="{Binding FormatLabel}" />
+                                        </Grid>
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer
+                                                Command="{Binding Source={RelativeSource AncestorType={x:Type vm:HomeViewModel}}, Path=OpenDetailsCommand}"
+                                                CommandParameter="{Binding .}" />
+                                        </Border.GestureRecognizers>
+                                    </Border>
+                                </DataTemplate>
+                            </CollectionView.ItemTemplate>
+                        </CollectionView>
+                    </VerticalStackLayout>
+
+                    <!-- Available Collections -->
+                    <VerticalStackLayout IsVisible="{Binding HasCollections}" Spacing="10">
+                        <Label
+                            SemanticProperties.HeadingLevel="Level2"
+                            Style="{StaticResource SectionTitleStyle}"
+                            Text="{Binding Strings[Home_Section_Collections]}" />
+                        <CollectionView
+                            AutomationId="home-collections-list"
+                            HeightRequest="110"
+                            ItemsSource="{Binding Collections}"
+                            ItemsLayout="HorizontalList">
+                            <CollectionView.ItemTemplate>
+                                <DataTemplate x:DataType="models:CollectionCardItem">
+                                    <Border Margin="0,0,12,0" WidthRequest="210" Style="{StaticResource CardBorderStyle}">
+                                        <VerticalStackLayout Spacing="4" VerticalOptions="Center">
+                                            <Label Style="{StaticResource CardTitleStyle}" Text="{Binding Name}" />
+                                            <Label
+                                                IsVisible="{Binding Description, Converter={StaticResource IsNotNullOrEmptyConverter}}"
+                                                MaxLines="2"
+                                                Style="{StaticResource MutedCaptionStyle}"
+                                                Text="{Binding Description}" />
+                                        </VerticalStackLayout>
+                                    </Border>
+                                </DataTemplate>
+                            </CollectionView.ItemTemplate>
+                        </CollectionView>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </ScrollView>
+        </RefreshView>
+    </Grid>
+</uranium:UraniumContentPage>

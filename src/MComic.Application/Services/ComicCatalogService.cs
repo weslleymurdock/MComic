@@ -38,6 +38,26 @@ public sealed class ComicCatalogService(
     }
 
     /// <inheritdoc />
+    public async Task<IReadOnlyList<ComicDetailsDto>> GetLibraryComicsAsync(CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var comics = await libraryRepository.GetAllComicsAsync(cancellationToken)
+            .ConfigureAwait(false);
+        var localContents = await localStorage.GetAllLocalContentAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        var offlineIds = localContents
+            .Select(content => content.ComicId)
+            .ToHashSet();
+
+        return comics
+            .Select(comic => ContractMapper.ToDetailsDto(comic, offlineIds.Contains(comic.Id)))
+            .ToList()
+            .AsReadOnly();
+    }
+
+    /// <inheritdoc />
     public async Task<ComicDetailsDto> GetComicDetailsAsync(
         string comicId,
         CancellationToken cancellationToken)
