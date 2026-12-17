@@ -585,21 +585,21 @@ Implement local storage, comic catalog persistence, download management and offl
 
 ### Checklist
 
-- [ ] Integrate SQLite.
-- [ ] Define database schema.
-- [ ] Implement migrations or schema versioning.
-- [ ] Persist comic metadata.
-- [ ] Persist collections.
-- [ ] Persist favorites.
-- [ ] Persist reading progress.
-- [ ] Implement local file storage.
-- [ ] Implement download management.
-- [ ] Implement download progress.
-- [ ] Implement interrupted download recovery.
-- [ ] Implement storage cleanup.
-- [ ] Implement cache management.
-- [ ] Support offline library access.
-- [ ] Test persistence and recovery.
+- [x] Integrate SQLite.
+- [x] Define database schema.
+- [x] Implement migrations or schema versioning.
+- [x] Persist comic metadata.
+- [x] Persist collections.
+- [x] Persist favorites.
+- [x] Persist reading progress.
+- [x] Implement local file storage.
+- [x] Implement download management.
+- [x] Implement download progress.
+- [x] Implement interrupted download recovery.
+- [x] Implement storage cleanup.
+- [x] Implement cache management.
+- [x] Support offline library access.
+- [x] Test persistence and recovery.
 
 ### Storage Architecture
 
@@ -682,11 +682,11 @@ Document storage policies and recovery behavior.
 
 ### Acceptance Criteria
 
-- [ ] Local database works.
-- [ ] Reading progress persists.
-- [ ] Downloads are recoverable.
-- [ ] Offline comics are accessible.
-- [ ] Cache and library storage are separated.
+- [x] Local database works.
+- [x] Reading progress persists.
+- [x] Downloads are recoverable.
+- [x] Offline comics are accessible.
+- [x] Cache and library storage are separated.
 
 ---
 

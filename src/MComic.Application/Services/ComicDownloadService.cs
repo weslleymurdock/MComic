@@ -13,11 +13,19 @@ namespace MComic.Application.Services;
 /// <param name="libraryRepository">The library repository used to resolve comic book metadata and references.</param>
 /// <param name="providerRegistry">The registry used to resolve the comic's storage provider.</param>
 /// <param name="localStorage">The local storage abstraction where downloaded content is persisted.</param>
+/// <param name="downloadCoordinator">Optional coordinator preventing duplicate concurrent downloads of the same comic.</param>
 public sealed class ComicDownloadService(
     IComicLibraryRepository libraryRepository,
     IComicProviderRegistry providerRegistry,
-    ILocalComicStorage localStorage) : IComicDownloadService
+    ILocalComicStorage localStorage,
+    IDownloadExecutionCoordinator? downloadCoordinator = null) : IComicDownloadService
 {
+    /// <summary>
+    /// Holds the effective download coordinator used to serialize concurrent downloads of the same comic book.
+    /// </summary>
+    private readonly IDownloadExecutionCoordinator _downloadCoordinator =
+        downloadCoordinator ?? new DownloadExecutionCoordinator();
+
     /// <inheritdoc />
     public async Task<ComicDownloadResult> DownloadComicAsync(
         DownloadComicRequest request,
@@ -33,6 +41,10 @@ public sealed class ComicDownloadService(
         }
 
         var comicId = ComicId.Create(request.ComicId);
+
+        using var downloadLease = await _downloadCoordinator.AcquireAsync(comicId, cancellationToken)
+            .ConfigureAwait(false);
+
         var comic = await libraryRepository.GetComicByIdAsync(comicId, cancellationToken)
             .ConfigureAwait(false);
 

@@ -1,9 +1,14 @@
+using MComic.Application.Abstractions.Persistence;
 using MComic.Application.Abstractions.Providers;
+using MComic.Application.Abstractions.Storage;
+using MComic.Infrastructure.Persistence.Sqlite;
+using MComic.Infrastructure.Persistence.Sqlite.Migrations;
 using MComic.Infrastructure.Providers.GoogleDrive;
 using MComic.Infrastructure.Providers.GoogleDrive.Classification;
 using MComic.Infrastructure.Providers.GoogleDrive.Client;
 using MComic.Infrastructure.Providers.GoogleDrive.Mapping;
 using MComic.Infrastructure.Providers.GoogleDrive.Resilience;
+using MComic.Infrastructure.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -15,7 +20,8 @@ namespace MComic.Infrastructure.DependencyInjection;
 public static class InfrastructureServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers all MComic Infrastructure services, including the Google Drive public content provider.
+    /// Registers all MComic Infrastructure services, including local SQLite persistence,
+    /// offline comic storage, cache management, and the Google Drive public content provider.
     /// </summary>
     /// <param name="services">The target service collection.</param>
     /// <param name="configureGoogleDrive">An optional delegate to configure <see cref="GoogleDriveProviderOptions"/>.</param>
@@ -26,7 +32,61 @@ public static class InfrastructureServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
 
+        services.AddMComicLocalPersistence();
         services.AddMComicGoogleDriveProvider(configureGoogleDrive);
+        return services;
+    }
+
+    /// <summary>
+    /// Registers local SQLite persistence, schema migrations, repositories, local comic content storage,
+    /// active resource tracking, and cache management services.
+    /// </summary>
+    /// <param name="services">The target service collection.</param>
+    /// <param name="configureSqlite">An optional delegate to configure <see cref="SqlitePersistenceOptions"/>.</param>
+    /// <param name="configureStorage">An optional delegate to configure <see cref="LocalStorageOptions"/>.</param>
+    /// <returns>The same <see cref="IServiceCollection"/> instance for fluent chaining.</returns>
+    /// <remarks>
+    /// <see cref="ISqliteConnectionFactory"/> creates a fresh <see cref="Microsoft.Data.Sqlite.SqliteConnection"/>
+    /// per operation rather than sharing a single connection instance across threads. Repositories are registered as
+    /// transient to align with transient Application services in MAUI, while the database initializer, storage path
+    /// resolver, active resource tracker, local comic storage, and cache manager are registered as singletons so
+    /// initialization synchronization and active-file tracking are shared across the process.
+    /// <see cref="IApplicationStoragePaths"/> uses <c>TryAddSingleton</c> so platform hosts (such as .NET MAUI) or
+    /// tests can register a platform-specific implementation before or after calling this method.
+    /// </remarks>
+    public static IServiceCollection AddMComicLocalPersistence(
+        this IServiceCollection services,
+        Action<SqlitePersistenceOptions>? configureSqlite = null,
+        Action<LocalStorageOptions>? configureStorage = null)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.AddOptions<SqlitePersistenceOptions>();
+        if (configureSqlite is not null)
+        {
+            services.Configure(configureSqlite);
+        }
+
+        services.AddOptions<LocalStorageOptions>();
+        if (configureStorage is not null)
+        {
+            services.Configure(configureStorage);
+        }
+
+        services.TryAddSingleton<IApplicationStoragePaths, DefaultApplicationStoragePaths>();
+        services.TryAddSingleton<IStorageDirectoryResolver, StorageDirectoryResolver>();
+        services.TryAddSingleton<IActiveStorageResourceTracker, ActiveStorageResourceTracker>();
+
+        services.TryAddSingleton<ISqliteConnectionFactory, SqliteConnectionFactory>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<ISqliteSchemaMigration, InitialSchemaMigration>());
+        services.TryAddSingleton<ISqliteDatabaseInitializer, SqliteDatabaseInitializer>();
+
+        services.TryAddTransient<IComicLibraryRepository, SqliteComicLibraryRepository>();
+        services.TryAddTransient<IReadingProgressRepository, SqliteReadingProgressRepository>();
+
+        services.TryAddSingleton<ILocalComicStorage, LocalComicStorage>();
+        services.TryAddSingleton<ICacheManagementService, FileSystemCacheManagementService>();
+
         return services;
     }
 

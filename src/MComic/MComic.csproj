@@ -60,6 +60,12 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<ProjectReference Include="..\MComic.Application\MComic.Application.csproj" />
+		<ProjectReference Include="..\MComic.Domain\MComic.Domain.csproj" />
+		<ProjectReference Include="..\MComic.Infrastructure\MComic.Infrastructure.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
 		<PackageReference Include="Microsoft.Maui.Controls" />
 		<PackageReference Include="Microsoft.Extensions.Logging.Debug" />
 	</ItemGroup>
